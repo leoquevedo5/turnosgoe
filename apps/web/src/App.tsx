@@ -9,7 +9,7 @@ import { RulesBar } from "./components/RulesBar";
 import { PatternSummary } from "./components/PatternSummary";
 import { CalendarView } from "./components/CalendarView";
 import { ChecksPanel } from "./components/ChecksPanel";
-import { CompareTable, GroupTable, StintsTable } from "./components/MetricsPanel";
+import { CompareTable, GroupTable, StintsTable, WeekendTime } from "./components/MetricsPanel";
 import { HolidaysPanel } from "./components/HolidaysPanel";
 import { PayPanel } from "./components/PayPanel";
 import { TradesPanel } from "./components/TradesPanel";
@@ -239,6 +239,7 @@ export function App() {
             <CompareTable items={compared} />
             <h3>Per group — {current.name}</h3>
             <GroupTable a={result} />
+            <WeekendTime a={result} />
             <StintsTable a={result} />
           </>
         )}

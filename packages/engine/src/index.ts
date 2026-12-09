@@ -7,6 +7,7 @@ export * from "./generate";
 export * from "./checks";
 export * from "./seeds";
 export * from "./metrics";
+export * from "./weekend-free";
 export * from "./pay";
 export * from "./trades";
 export * from "./swaps";
