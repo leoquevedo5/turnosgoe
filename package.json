@@ -1,0 +1,19 @@
+{
+  "name": "rotation-checker",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "test": "npm run test -w @rotation/engine && npm run test -w @rotation/excel",
+    "typecheck": "tsc -p packages/engine --noEmit && tsc -p packages/excel --noEmit && tsc -p apps/cli --noEmit && tsc -p apps/web --noEmit",
+    "web": "npm run dev -w @rotation/web",
+    "build:web": "npm run build -w @rotation/web",
+    "rotation": "tsx apps/cli/src/index.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}

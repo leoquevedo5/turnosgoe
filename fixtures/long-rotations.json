@@ -1,0 +1,324 @@
+{
+  "format": "rotation-proposals/1",
+  "description": "Long (single-line) rotations. Every group follows the same line; groupStartWeek is the line week (0-based) each group is on during the week of startDate. Codes: D 08-20, N 20-08, A admin 08-17 (8 h), L free, O post-night. Admin weeks are inside the line.",
+  "referenceRange": {
+    "from": "2027-01-04",
+    "to": "2037-01-04",
+    "holidayYears": [
+      2027,
+      2036
+    ],
+    "hourRule": "clock hours per Mon–Sun week; Sunday night 4 h / 8 h"
+  },
+  "proposals": [
+    {
+      "id": "linea-24",
+      "name": "Línea 24 (5+1)",
+      "generator": "line",
+      "groups": "ABCDEF",
+      "adminOrder": "ABDECF",
+      "stintWeeks": 4,
+      "startDate": "2027-01-04",
+      "line": [
+        "AAAAALL",
+        "AAAAALL",
+        "AAAAALL",
+        "AAAAALL",
+        "DNOLLLL",
+        "LLNODNO",
+        "DNODLLL",
+        "LLLDNOD",
+        "NOLLDNO",
+        "DNOLLDN",
+        "ODLLLNO",
+        "DNOLLLL",
+        "LLLDNOD",
+        "NODNOLL",
+        "LLLLNOD",
+        "NONODLL",
+        "LLDNODN",
+        "ODLLLLL",
+        "LLDNODN",
+        "ODLLLDN",
+        "ODNOLLL",
+        "LLLDNOD",
+        "NONODLL",
+        "LLDNONO"
+      ],
+      "groupStartWeek": {
+        "A": 0,
+        "B": 20,
+        "D": 16,
+        "E": 12,
+        "C": 8,
+        "F": 4
+      },
+      "notes": "24-week line, smooth handovers by design; meets every rule.",
+      "reference": {
+        "avg": 34.7,
+        "max": 40,
+        "minL": 2,
+        "avgL": 2.7,
+        "pair": 100,
+        "we": 50,
+        "over": 0,
+        "few": 0,
+        "longfree": 7,
+        "nofree": 10,
+        "short": 0,
+        "streak": 4,
+        "streaks3": 6,
+        "repeats": 56,
+        "both": 6,
+        "hol": [
+          34,
+          41
+        ],
+        "eve": [
+          0,
+          7
+        ],
+        "D": [
+          607,
+          614
+        ],
+        "N": [
+          607,
+          612
+        ],
+        "adm": [
+          84,
+          88
+        ]
+      }
+    },
+    {
+      "id": "linea-20",
+      "name": "Línea 20 (4+1), variety rules",
+      "generator": "line",
+      "groups": "ABCDE",
+      "adminOrder": "ABDEC",
+      "stintWeeks": 4,
+      "startDate": "2027-01-04",
+      "line": [
+        "AAAAALL",
+        "AAAAALL",
+        "AAAAALL",
+        "AAAAALL",
+        "DNODLNO",
+        "DNODNOL",
+        "LLNONOD",
+        "NOLLNOD",
+        "NONODLL",
+        "LLDNODN",
+        "ODLDLDN",
+        "ODNODLL",
+        "LLDNODN",
+        "ODLLDNO",
+        "DNONOLL",
+        "LLDNODN",
+        "ODLLNOD",
+        "NONOLLD",
+        "NODLDNO",
+        "DNODLNO"
+      ],
+      "groupStartWeek": {
+        "A": 0,
+        "B": 16,
+        "D": 12,
+        "E": 8,
+        "C": 4
+      },
+      "notes": "Smooth handovers; no weekday free in two consecutive weeks; a Sat or Sun off at least every 3rd week; free days not required together.",
+      "reference": {
+        "avg": 41.6,
+        "max": 48,
+        "minL": 1,
+        "avgL": 1.8,
+        "pair": 75,
+        "we": 35,
+        "over": 40,
+        "few": 20,
+        "longfree": 4,
+        "nofree": 8,
+        "short": 0,
+        "streak": 5,
+        "streaks3": 26,
+        "repeats": 97,
+        "both": 8,
+        "hol": [
+          42,
+          45
+        ],
+        "eve": [
+          1,
+          7
+        ],
+        "D": [
+          728,
+          732
+        ],
+        "N": [
+          728,
+          732
+        ],
+        "adm": [
+          104,
+          106
+        ]
+      }
+    },
+    {
+      "id": "linea-20-v1",
+      "name": "Línea 20 (4+1), first version",
+      "generator": "line",
+      "groups": "ABCDE",
+      "adminOrder": "ABDEC",
+      "stintWeeks": 4,
+      "startDate": "2027-01-04",
+      "line": [
+        "AAAAALL",
+        "AAAAALL",
+        "AAAAALL",
+        "AAAAALL",
+        "DNOLLDN",
+        "ODNODLL",
+        "LLDNODN",
+        "ODLLNOD",
+        "NOLDNOD",
+        "NOLDNOD",
+        "NOLLNOD",
+        "NONODLL",
+        "LLDNONO",
+        "DNOLLDN",
+        "ODNODLL",
+        "LLDNODN",
+        "ODNODLL",
+        "LLDNONO",
+        "DNODLNO",
+        "DNODLNO"
+      ],
+      "groupStartWeek": {
+        "A": 0,
+        "B": 16,
+        "D": 12,
+        "E": 8,
+        "C": 4
+      },
+      "notes": "Superseded by linea-20; free days together where possible.",
+      "reference": {
+        "avg": 41.6,
+        "max": 48,
+        "minL": 1,
+        "avgL": 1.8,
+        "pair": 80,
+        "we": 40,
+        "over": 40,
+        "few": 20,
+        "longfree": 4,
+        "nofree": 10,
+        "short": 0,
+        "streak": 4,
+        "streaks3": 16,
+        "repeats": 84,
+        "both": 8,
+        "hol": [
+          40,
+          49
+        ],
+        "eve": [
+          2,
+          8
+        ],
+        "D": [
+          728,
+          732
+        ],
+        "N": [
+          728,
+          732
+        ],
+        "adm": [
+          104,
+          106
+        ]
+      }
+    },
+    {
+      "id": "colega-20",
+      "name": "Colleague's 20-week proposal (4+1)",
+      "generator": "line",
+      "groups": "ABCDE",
+      "adminOrder": "ABCDE",
+      "stintWeeks": 4,
+      "startDate": "2027-01-04",
+      "line": [
+        "ODNOLNO",
+        "NOLNODD",
+        "NODLNOD",
+        "LNODDLL",
+        "AAAAALL",
+        "AAAAALL",
+        "AAAAALL",
+        "AAAAALL",
+        "NOLNODD",
+        "LDNODLL",
+        "LDLNONO",
+        "DDLNONO",
+        "DNODDLL",
+        "DNOLNON",
+        "OLNOLDN",
+        "OLNOLDD",
+        "LLDLNON",
+        "OLDDLNO",
+        "DNODDLL",
+        "NODLNON"
+      ],
+      "groupStartWeek": {
+        "A": 4,
+        "B": 0,
+        "C": 16,
+        "D": 12,
+        "E": 8
+      },
+      "notes": "Transcribed from the colleague's tables (S = O). His hour totals split Sunday night 6 h / 6 h.",
+      "reference": {
+        "avg": 41.6,
+        "max": 48,
+        "minL": 1,
+        "avgL": 1.8,
+        "pair": 45,
+        "we": 40,
+        "over": 45,
+        "few": 35,
+        "longfree": 3,
+        "nofree": 9,
+        "short": 208,
+        "streak": 4,
+        "streaks3": 22,
+        "repeats": 97,
+        "both": 10,
+        "hol": [
+          40,
+          47
+        ],
+        "eve": [
+          4,
+          4
+        ],
+        "D": [
+          728,
+          732
+        ],
+        "N": [
+          728,
+          732
+        ],
+        "adm": [
+          104,
+          106
+        ]
+      }
+    }
+  ]
+}

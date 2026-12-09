@@ -1,0 +1,9 @@
+{
+  "name": "@rotation/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": { "rotation": "src/index.ts" },
+  "scripts": { "start": "tsx src/index.ts" },
+  "dependencies": { "@rotation/engine": "*", "@rotation/excel": "*" }
+}
