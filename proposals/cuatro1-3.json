@@ -1,0 +1,22 @@
+{
+  "id": "cuatro1-3",
+  "name": "4+1 closest possible",
+  "groups": "ABCDE",
+  "rows": [
+    "DLLNONO",
+    "LNODNOD",
+    "NODLLDN",
+    "ODNODLL"
+  ],
+  "admin": {
+    "enabled": true,
+    "order": "ABDEC",
+    "stints": {
+      "type": "fixed",
+      "first": 3,
+      "length": 3
+    },
+    "handover": "skipMondayAfterNight"
+  },
+  "notes": "Cannot meet 40 h (weeks 36/48/40/44) or 2 free days (one week in four has 1)."
+}

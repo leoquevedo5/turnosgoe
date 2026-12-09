@@ -1,0 +1,40 @@
+{
+  "id": "actual-12h",
+  "name": "Actual (12 h shifts)",
+  "shiftTypes": {
+    "D": {
+      "start": "08:00",
+      "hours": 12
+    },
+    "N": {
+      "start": "20:00",
+      "hours": 12
+    }
+  },
+  "groups": "ABCDE",
+  "rows": [
+    "DNODNOL",
+    "NOLNODN",
+    "ODNOLLD",
+    "LLDLDNO"
+  ],
+  "startDate": "2026-11-02",
+  "initialAdmin": "C",
+  "initialSlots": {
+    "A": 0,
+    "D": 1,
+    "B": 2,
+    "E": 3
+  },
+  "admin": {
+    "enabled": true,
+    "order": "ABDEC",
+    "stints": {
+      "type": "fixed",
+      "first": 4,
+      "length": 4
+    },
+    "handover": "skipMondayAfterNight"
+  },
+  "notes": "The current rotation and admin handovers with 08:00–20:00 day shifts and 20:00–08:00 night shifts."
+}

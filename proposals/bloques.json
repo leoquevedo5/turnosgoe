@@ -1,0 +1,22 @@
+{
+  "id": "bloques",
+  "name": "Bloques Cortos (backup, 4+1)",
+  "status": "backup",
+  "groups": "ABCDE",
+  "rows": [
+    "DNOONOD",
+    "NOODODN",
+    "ODNODOO",
+    "OODNONO"
+  ],
+  "admin": {
+    "enabled": true,
+    "order": "ABDEC",
+    "stints": {
+      "type": "fixed",
+      "first": 4,
+      "length": 4
+    },
+    "handover": "returningCoversSunday"
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "id": "linea-24",
+  "name": "Línea 24 (5+1)",
+  "groups": "ABCDEF",
+  "rows": [],
+  "startDate": "2027-01-04",
+  "admin": {
+    "enabled": true,
+    "order": "ABDECF",
+    "handover": "skipMondayAfterNight"
+  },
+  "line": {
+    "weeks": [
+      "AAAAALL",
+      "AAAAALL",
+      "AAAAALL",
+      "AAAAALL",
+      "DNOLLLL",
+      "LLNODNO",
+      "DNODLLL",
+      "LLLDNOD",
+      "NOLLDNO",
+      "DNOLLDN",
+      "ODLLLNO",
+      "DNOLLLL",
+      "LLLDNOD",
+      "NODNOLL",
+      "LLLLNOD",
+      "NONODLL",
+      "LLDNODN",
+      "ODLLLLL",
+      "LLDNODN",
+      "ODLLLDN",
+      "ODNOLLL",
+      "LLLDNOD",
+      "NONODLL",
+      "LLDNONO"
+    ],
+    "offsets": {
+      "A": 0,
+      "B": 20,
+      "D": 16,
+      "E": 12,
+      "C": 8,
+      "F": 4
+    },
+    "stintLength": 4
+  },
+  "notes": "24-week line, smooth handovers by design; meets every rule. Source: long-rotations.json."
+}

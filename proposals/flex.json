@@ -1,0 +1,22 @@
+{
+  "id": "flex",
+  "name": "Flex (backup, 4+1, no 40 h cap)",
+  "status": "backup",
+  "groups": "ABCDE",
+  "rows": [
+    "DNODNOD",
+    "NOOODNO",
+    "OODNODN",
+    "ODNOOOO"
+  ],
+  "admin": {
+    "enabled": true,
+    "order": "ABDEC",
+    "stints": {
+      "type": "fixed",
+      "first": 4,
+      "length": 4
+    },
+    "handover": "returningCoversSunday"
+  }
+}

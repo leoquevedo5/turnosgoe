@@ -1,0 +1,23 @@
+{
+  "id": "descanso-6",
+  "name": "Descanso (5+1)",
+  "groups": "ABCDEF",
+  "rows": [
+    "DNODLLL",
+    "NONODLL",
+    "LDLLLDN",
+    "OLLLNOD",
+    "LLDNONO"
+  ],
+  "admin": {
+    "enabled": true,
+    "order": "ABDECF",
+    "stints": {
+      "type": "fixed",
+      "first": 3,
+      "length": 6
+    },
+    "handover": "skipMondayAfterNight"
+  },
+  "notes": "3-day breaks, 2 full weekends off per 5 rotation weeks; allows trades."
+}

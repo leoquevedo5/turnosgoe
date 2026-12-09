@@ -81,6 +81,8 @@ Things the specification left open, or where I had to pick a reading. Change the
 
 ## Adding a proposal
 
+Ready-to-import JSON files for the built-in proposals are in [`proposals/`](proposals/). User-created proposals are stored in the browser and can be saved with the app's JSON export.
+
 **As JSON** (web: *Import JSON*, or `rotation check my.json`):
 
 ```json

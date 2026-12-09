@@ -1,0 +1,24 @@
+{
+  "id": "ritmo5-6",
+  "name": "Ritmo 5 (5+1) ★",
+  "status": "recommended",
+  "groups": "ABCDEF",
+  "rows": [
+    "DNOLLDN",
+    "OLLDNOL",
+    "LDNOLLD",
+    "NOLLDNO",
+    "LLDNOLL"
+  ],
+  "admin": {
+    "enabled": true,
+    "order": "ABDECF",
+    "stints": {
+      "type": "fixed",
+      "first": 2,
+      "length": 6
+    },
+    "handover": "skipMondayAfterNight"
+  },
+  "notes": "Day, night, then 3 days off, repeating. Fairest on holidays; no 1-for-1 trades possible."
+}

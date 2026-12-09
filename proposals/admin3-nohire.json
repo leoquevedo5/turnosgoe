@@ -1,0 +1,115 @@
+{
+  "id": "admin3-nohire",
+  "name": "Admin 3 days (5 groups, no hire)",
+  "groups": "ABCDE",
+  "rows": [
+    "DNODLLL",
+    "AALLNOD",
+    "NONODLL",
+    "LLDNODN",
+    "ODLLANO"
+  ],
+  "admin": {
+    "enabled": false,
+    "embedded": true
+  },
+  "adjustments": [
+    {
+      "year": 2029,
+      "delta": 3,
+      "monday": "2029-01-08",
+      "codes": {
+        "A": "NODLDLN",
+        "B": "DLNOLNO",
+        "C": "LDLDNOL",
+        "D": "AALNOLD",
+        "E": "ONOALDL"
+      }
+    },
+    {
+      "year": 2030,
+      "delta": 3,
+      "monday": "2030-01-14",
+      "codes": {
+        "A": "LNODNOL",
+        "B": "NONODLL",
+        "C": "DLAALLD",
+        "D": "ODLLANO",
+        "E": "LLDNODN"
+      }
+    },
+    {
+      "year": 2031,
+      "delta": 3,
+      "monday": "2031-01-13",
+      "codes": {
+        "A": "LNODNOL",
+        "B": "NONODLL",
+        "C": "DLAALLD",
+        "D": "ODLLANO",
+        "E": "LLDNODN"
+      }
+    },
+    {
+      "year": 2032,
+      "delta": 2,
+      "monday": "2032-01-12",
+      "codes": {
+        "A": "LDLDNON",
+        "B": "LLDLDNO",
+        "C": "DNOAALL",
+        "D": "OLANODL",
+        "E": "NONOLLD"
+      }
+    },
+    {
+      "year": 2033,
+      "delta": 3,
+      "monday": "2033-01-10",
+      "codes": {
+        "A": "NODLDLN",
+        "B": "DLNOLNO",
+        "C": "LDLDNOL",
+        "D": "AALNOLD",
+        "E": "ONOALDL"
+      }
+    },
+    {
+      "year": 2034,
+      "delta": 3,
+      "monday": "2034-01-09",
+      "codes": {
+        "A": "NODLDLN",
+        "B": "DLNOLNO",
+        "C": "LDLDNOL",
+        "D": "AALNOLD",
+        "E": "ONOALDL"
+      }
+    },
+    {
+      "year": 2035,
+      "delta": 3,
+      "monday": "2035-01-08",
+      "codes": {
+        "A": "NODLDLN",
+        "B": "DLNOLNO",
+        "C": "LDLDNOL",
+        "D": "AALNOLD",
+        "E": "ONOALDL"
+      }
+    },
+    {
+      "year": 2036,
+      "delta": 2,
+      "monday": "2036-01-14",
+      "codes": {
+        "A": "LDLDNON",
+        "B": "LLDLDNO",
+        "C": "DNOAALL",
+        "D": "OLANODL",
+        "E": "NONOLLD"
+      }
+    }
+  ],
+  "notes": "All 5 groups rotate; admin only Mon, Tue, Fri. Meets every rule except full admin coverage. About 2,004 h per person per year."
+}

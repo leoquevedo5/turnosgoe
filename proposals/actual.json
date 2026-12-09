@@ -1,0 +1,40 @@
+{
+  "id": "actual",
+  "name": "Actual (baseline, 8 h / 16 h)",
+  "shiftTypes": {
+    "D": {
+      "start": "08:00",
+      "hours": 8
+    },
+    "N": {
+      "start": "16:00",
+      "hours": 16
+    }
+  },
+  "groups": "ABCDE",
+  "rows": [
+    "DNODNOL",
+    "NOLNODN",
+    "ODNOLLD",
+    "LLDLDNO"
+  ],
+  "startDate": "2026-11-02",
+  "initialAdmin": "C",
+  "initialSlots": {
+    "A": 0,
+    "D": 1,
+    "B": 2,
+    "E": 3
+  },
+  "admin": {
+    "enabled": true,
+    "order": "ABDEC",
+    "stints": {
+      "type": "fixed",
+      "first": 4,
+      "length": 4
+    },
+    "handover": "skipMondayAfterNight"
+  },
+  "notes": "Today's rotation, derived from HORARIO_5GRUPOS_SAMPLE.xlsx; its weeks reach 48 h."
+}
