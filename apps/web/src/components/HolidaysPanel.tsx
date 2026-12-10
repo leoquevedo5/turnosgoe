@@ -11,7 +11,8 @@ type Level = "pass" | "warn" | "fail" | "info";
 export function HolidaysPanel({ a }: { a: Analysis }) {
   const f = a.metrics.fairness;
   const groups = a.metrics.groups.map((g) => g.group);
-  const [sel, setSel] = useState<string | null>(null);
+  const [selectedGroup, setSel] = useState<string | null>(null);
+  const sel = selectedGroup && groups.includes(selectedGroup) ? selectedGroup : null;
   const multi = f.years.length > 1;
   const legalKeys = f.keys.filter((k) => k.legal);
   const spreadHol = f.spreads.holidayShifts;
@@ -111,10 +112,10 @@ export function HolidaysPanel({ a }: { a: Analysis }) {
           Cada ficha representa un grupo cuyo turno <i>empieza</i> ese festivo: ☀ día, ☾ noche. Los días administrativos en festivos se consideran libres y no se cuentan. Un <span style={{ color: "var(--bad)", fontWeight: 700 }}>círculo rojo</span> indica que el grupo trabajó el mismo turno en ese festivo el año anterior; la etiqueta <span className="tag2431">24+31</span> indica que trabaja las noches de ambas fechas ese año. Para el 24 y 31 de diciembre solo cuentan las noches.
         </p>
         <div className="gsel" style={{ marginBottom: 6 }}>
-          <span className="muted">Destacar mi grupo:</span>
-          <button className={sel === null ? "" : "off"} onClick={() => setSel(null)}><span className="gchip" style={{ borderColor: "#666" }}><b>Todos</b></span></button>
+          <span className="muted">Mostrar:</span>
+          <button className={sel === null ? "" : "off"} aria-pressed={sel === null} onClick={() => setSel(null)}><span className="gchip" style={{ borderColor: "#666" }}><b>Todos</b></span></button>
           {groups.map((g) => (
-            <button key={g} className={sel === null || sel === g ? "" : "off"} onClick={() => setSel(sel === g ? null : g)} title={`Mostrar solo el grupo ${g}`}>
+            <button key={g} className={sel === g ? "" : "off"} aria-pressed={sel === g} onClick={() => setSel(g)} title={`Mostrar solo el grupo ${g}`}>
               <GroupChip groups={groups} g={g} />
             </button>
           ))}
@@ -142,13 +143,15 @@ export function HolidaysPanel({ a }: { a: Analysis }) {
                       const both = isEve && shift === "N" && eveKey.has(`${g}|${y}`);
                       const repeated = prev?.[shift] === g && (!isEve || shift === "N");
                       return (
-                        <GroupChip key={shift} groups={groups} g={g} mark={shift === "D" ? "☀" : "☾"} dim={sel !== null && sel !== g} ring={repeated} flag={both}
+                        <GroupChip key={shift} groups={groups} g={g} mark={shift === "D" ? "☀" : "☾"} ring={repeated} flag={both}
                           title={`${k.name} ${y}: grupo ${g}, turno ${shift === "D" ? "diurno" : "nocturno"}${repeated ? " (mismo turno el año anterior)" : ""}${both ? " — el mismo grupo también trabaja la noche de la otra fecha este año" : ""}`}>
                           {both && <span className="tag2431">24+31</span>}
                         </GroupChip>
                       );
                     };
-                    return <td key={y}>{c ? <>{c.D && chip(c.D, "D")}{c.N && chip(c.N, "N")}</> : "—"}</td>;
+                    const dayGroup = c?.D && (sel === null || c.D === sel) ? c.D : undefined;
+                    const nightGroup = c?.N && (sel === null || c.N === sel) ? c.N : undefined;
+                    return <td key={y}>{dayGroup || nightGroup ? <>{dayGroup && chip(dayGroup, "D")}{nightGroup && chip(nightGroup, "N")}</> : <span className="muted" aria-label={c ? (sel ? `El grupo ${sel} no tiene turno registrado` : "Sin turnos registrados") : "Fecha fuera del intervalo"}>—</span>}</td>;
                   })}
                 </tr>
               ))}
