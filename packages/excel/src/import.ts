@@ -57,13 +57,13 @@ interface Cell {
 export function importSchedule(data: Uint8Array | ArrayBuffer, opts: ImportOptions = {}): ImportResult {
   const wb = XLSX.read(data, { type: "array", cellDates: false });
   const ws = wb.Sheets[opts.sheet ?? wb.SheetNames[0]];
-  if (!ws) throw new Error("Sheet not found.");
+  if (!ws) throw new Error("No se encontró la hoja de cálculo.");
   const rows = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, raw: true, defval: null });
   const warnings: string[] = [];
 
   // locate the header row (LUN MAR … in B–H)
   const hdr = rows.findIndex((r) => DAY_HEADERS.every((h, i) => norm(r[i + 1]) === h));
-  if (hdr < 0) throw new Error("Header row with LUN MAR MIE JUE VIE SAB DOM in columns B–H not found.");
+  if (hdr < 0) throw new Error("No se encontró la fila de encabezados LUN MAR MIE JUE VIE SAB DOM en las columnas B–H.");
 
   const cells: Cell[] = [];
   const weeks: ImportedWeek[] = [];
@@ -75,7 +75,7 @@ export function importSchedule(data: Uint8Array | ArrayBuffer, opts: ImportOptio
     const dates = [1, 2, 3, 4, 5, 6, 7].map((c) => parseSheetDate(row[c]));
     if (dates.every((d) => d !== null)) {
       const days = dates as number[];
-      if (weekday(days[0]) !== 0) warnings.push(`Row ${r + 1}: week does not start on Monday (${isoOf(days[0])}).`);
+      if (weekday(days[0]) !== 0) warnings.push(`Fila ${r + 1}: la semana no comienza en lunes (${isoOf(days[0])}).`);
       cur = { days, week: { monday: isoOf(days[0]), notes: [] } };
       weeks.push(cur.week);
       continue;
@@ -98,7 +98,7 @@ export function importSchedule(data: Uint8Array | ArrayBuffer, opts: ImportOptio
       const g = String(row[c + 1] ?? "").trim().toUpperCase();
       if (!g) continue;
       if (!/^[A-Z]$/.test(g)) {
-        warnings.push(`Row ${r + 1}, col ${"BCDEFGH"[c]}: "${g}" is not a single group letter; ignored.`);
+        warnings.push(`Fila ${r + 1}, columna ${"BCDEFGH"[c]}: "${g}" no es una sola letra de grupo; se omitió.`);
         continue;
       }
       letters.add(g);
@@ -106,7 +106,7 @@ export function importSchedule(data: Uint8Array | ArrayBuffer, opts: ImportOptio
       if (admin) cur.week.admin = g;
     }
   }
-  if (weeks.length === 0) throw new Error("No weekly blocks (date rows) found.");
+  if (weeks.length === 0) throw new Error("No se encontraron bloques semanales (filas con fechas).");
 
   // notes-based admin (8 h format): Mon–Fri A for the TURNO group, unless an 8-17 row already supplies it
   const hasAdminRow = cells.some((c) => c.admin);
@@ -149,7 +149,7 @@ export function importSchedule(data: Uint8Array | ArrayBuffer, opts: ImportOptio
         preludeNights.push(m.group);
         continue;
       }
-      warnings.push(`${isoOf(day)} ${m.group}: shift starting at ${String(startMin / 60)}h cannot be mapped to D/N/A; dropped.`);
+      warnings.push(`${isoOf(day)} ${m.group}: el turno que empieza a las ${String(startMin / 60)} h no se puede asignar a D/N/A; se omitió.`);
       continue;
     }
     const type: "D" | "N" = startMin < 14 * 60 ? "D" : "N";
@@ -172,7 +172,7 @@ export function importSchedule(data: Uint8Array | ArrayBuffer, opts: ImportOptio
       // sheet-edge cuts are expected (one extra duration); more than that is worth a warning
       const total = Object.values(dur[t]).reduce((a, b) => a + b, 0);
       const minor = total - Math.max(...Object.values(dur[t]));
-      if (minor > 2) warnings.push(`${t} shifts have mixed durations (${JSON.stringify(dur[t])}); using ${h} h.`);
+      if (minor > 2) warnings.push(`Los turnos ${t} tienen distintas duraciones (${JSON.stringify(dur[t])}); se usan ${h} h.`);
     }
     return { start: `${String(Math.floor(st / 60)).padStart(2, "0")}:${String(st % 60).padStart(2, "0")}`, hours: h };
   };
@@ -186,7 +186,7 @@ export function importSchedule(data: Uint8Array | ArrayBuffer, opts: ImportOptio
   const startDate = preludeNights.length ? isoOf(firstDay - 7) : monday0;
   const proposal: Proposal = {
     id: opts.id ?? "imported",
-    name: opts.name ?? "Imported schedule",
+    name: opts.name ?? "Horario importado",
     status: "draft",
     groups,
     rows: [],
@@ -195,7 +195,7 @@ export function importSchedule(data: Uint8Array | ArrayBuffer, opts: ImportOptio
     analysisFrom: monday0,
     admin: { enabled: explicit.some((e) => e.code === "A") },
     explicit,
-    notes: `Imported from sheet "${opts.sheet ?? wb.SheetNames[0]}": ${weeks.length} weeks from ${monday0}.`,
+    notes: `Importado de la hoja "${opts.sheet ?? wb.SheetNames[0]}": ${weeks.length} semanas desde ${monday0}.`,
   };
   return { proposal, weeks, warnings };
 }

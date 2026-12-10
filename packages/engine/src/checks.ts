@@ -138,8 +138,8 @@ export function runChecks(
       if (c === "D") nd++;
       else if (c === "N") nn++;
     }
-    if (nd !== 1) add(d, null, "coverage", "error", `${nd} day shifts (need 1)`);
-    if (nn !== 1) add(d, null, "coverage", "error", `${nn} night shifts (need 1)`);
+    if (nd !== 1) add(d, null, "coverage", "error", `${nd} turnos de día (se necesita 1)`);
+    if (nn !== 1) add(d, null, "coverage", "error", `${nn} turnos de noche (se necesita 1)`);
   }
 
   // ---- admin coverage Mon–Fri (exception: outgoing group's Monday after a Sunday night) ----
@@ -156,7 +156,7 @@ export function runChecks(
     for (let d = w.from; d <= w.to; d++) {
       if (weekday(d) > 4) continue;
       const anyAdmin = s.groups.some((g) => s.codes[g][d - s.startDay] === "A");
-      if (!anyAdmin && !excused(d)) add(d, null, "adminCoverage", "error", "nobody on admin");
+      if (!anyAdmin && !excused(d)) add(d, null, "adminCoverage", "error", "nadie en administración");
     }
   }
 
@@ -181,7 +181,7 @@ export function runChecks(
         for (let d = lo; d <= hi; d++) mins += s.minutes[g][d - s.startDay];
       } else if (min > maxWeekMin) maxWeekMin = min;
       if (mins > rules.weeklyCap * 60) {
-        add(wk.monday, g, "weeklyHours", "error", `${+(mins / 60).toFixed(2)} h > ${rules.weeklyCap} h (week of ${fmtEs(wk.monday)})`);
+        add(wk.monday, g, "weeklyHours", "error", `${+(mins / 60).toFixed(2)} h > ${rules.weeklyCap} h (semana del ${fmtEs(wk.monday)})`);
       }
       let free = 0;
       let pair = false;
@@ -195,9 +195,9 @@ export function runChecks(
         prevL = isL;
       }
       if (free < rules.minFreeDays) {
-        add(wk.monday, g, "freeDays", "error", `${free} free day(s) < ${rules.minFreeDays} (week of ${fmtEs(wk.monday)})`);
+        add(wk.monday, g, "freeDays", "error", `${free} días libres < ${rules.minFreeDays} (semana del ${fmtEs(wk.monday)})`);
       } else if (rules.preferConsecutiveFree && !pair) {
-        add(wk.monday, g, "consecutiveFree", "warn", `no 2 consecutive free days (week of ${fmtEs(wk.monday)})`);
+        add(wk.monday, g, "consecutiveFree", "warn", `sin 2 días libres consecutivos (semana del ${fmtEs(wk.monday)})`);
       }
     }
   }
@@ -211,13 +211,13 @@ export function runChecks(
     for (const r of workRuns(s, g, w)) {
       if (r.length > longestWork.days) longestWork = { days: r.length, group: g, from: isoOf(r.from), to: isoOf(r.to) };
       if (maxWork !== null && r.length > maxWork) {
-        add(r.from, g, "workRun", "error", `${r.length} consecutive work days (limit ${maxWork}): ${fmtEs(r.from)} → ${fmtEs(r.to)}`);
+        add(r.from, g, "workRun", "error", `${r.length} días consecutivos de trabajo (límite ${maxWork}): ${fmtEs(r.from)} → ${fmtEs(r.to)}`);
       }
     }
     for (const r of weekendRuns(s, g, weeks.complete)) {
       if (r.length > longestWeekend.weeks) longestWeekend = { weeks: r.length, group: g, from: isoOf(r.from), to: isoOf(r.to) };
       if (maxWeekend !== null && r.length > maxWeekend) {
-        add(r.from, g, "weekendRun", "error", `${r.length} consecutive weeks without a free Saturday or Sunday (limit ${maxWeekend}): ${fmtEs(r.from)} → ${fmtEs(r.to)}`);
+        add(r.from, g, "weekendRun", "error", `${r.length} semanas consecutivas sin sábado ni domingo libre (límite ${maxWeekend}): ${fmtEs(r.from)} → ${fmtEs(r.to)}`);
       }
     }
   }
@@ -232,12 +232,12 @@ export function runChecks(
       if (next.day < w.from || next.day > w.to) continue;
       const gap = (next.start - prev.restEnd) / 60;
       if (gap < 0) {
-        add(next.day, g, "sameDay", "error", `${prev.type} on ${fmtEs(prev.day)} overlaps ${next.type} on ${fmtEs(next.day)}`);
+        add(next.day, g, "sameDay", "error", `${prev.type} del ${fmtEs(prev.day)} se superpone con ${next.type} del ${fmtEs(next.day)}`);
         continue;
       }
       if (prev.type === "N") {
         if (gap < rules.restAfterNight) {
-          add(next.day, g, "restAfterNight", "error", `${gap} h after a night (need ${rules.restAfterNight} h) before ${next.type}`);
+          add(next.day, g, "restAfterNight", "error", `${gap} h después de una noche (se necesitan ${rules.restAfterNight} h) antes de ${next.type}`);
         }
         continue;
       }
@@ -247,9 +247,9 @@ export function runChecks(
       const ex = (rules.shortRests as Record<string, { allowed: boolean; hours: number } | undefined>)[key];
       if (ex && ex.allowed && gap >= ex.hours) {
         shortRests[key] = (shortRests[key] ?? 0) + 1;
-        add(next.day, g, "shortRest", "info", `${key} with ${gap} h rest`);
+        add(next.day, g, "shortRest", "info", `${key} con ${gap} h de descanso`);
       } else {
-        add(next.day, g, "restTooShort", "error", `${key} with only ${gap} h rest (need ${ex?.allowed ? ex.hours : rules.restDefault} h)`);
+        add(next.day, g, "restTooShort", "error", `${key} con solo ${gap} h de descanso (se necesitan ${ex?.allowed ? ex.hours : rules.restDefault} h)`);
       }
     }
   }

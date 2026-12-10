@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { generateSchedule, seedById, splitWeeks, weekMinutes, type Proposal } from "../src";
+import { generateSchedule, proposalsFromJson, seedById, splitWeeks, weekMinutes, type Proposal } from "../src";
 
 /** Steady-state Mon–Sun hours of a slot cycling through the rows (no admin group). */
 function rowHours(id: string): number[] {
@@ -25,4 +25,17 @@ describe("weekly hours per pattern row (no adjustment)", () => {
     expect(twelve.meta.handovers).toEqual(original.meta.handovers);
   });
   it("4+1 closest 36/48/40/44", () => expect(sorted(rowHours("cuatro1-3"))).toEqual(sorted([36, 48, 40, 44])));
+});
+
+it("preserves O in a pattern while deriving actual post-shift hours", () => {
+  const proposal: Proposal = {
+    id: "o-pattern", name: "Patrón O", groups: "AB", rows: ["NOOLLLL", "DDDDDDD"],
+    startDate: "2027-01-04", admin: { enabled: false },
+  };
+  const imported = proposalsFromJson(JSON.stringify(proposal))[0];
+  expect(imported.rows[0]).toBe("NOOLLLL");
+  const schedule = generateSchedule(imported, "2027-01-10");
+  expect(schedule.codes.A.slice(0, 3)).toEqual(["N", "O", "L"]);
+  const withoutO = generateSchedule({ ...imported, rows: ["NLLLLLL", "DDDDDDD"] }, "2027-01-10");
+  expect(schedule.codes).toEqual(withoutO.codes);
 });

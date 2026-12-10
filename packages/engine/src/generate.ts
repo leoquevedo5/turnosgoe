@@ -17,6 +17,7 @@ export function resolveShiftTypes(p: Proposal): ShiftTypes {
 }
 
 const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const DAY_NAMES_ES = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
 
 // --------------------------------------------------------------------------------------------
 // Line generator
@@ -74,17 +75,17 @@ function validateLine(p: Proposal, errors: string[], coverage: string[]) {
   const groups = groupList(p);
   const P = line.weeks.length;
   if (P === 0) {
-    errors.push("The line has no weeks.");
+    errors.push("La línea no tiene semanas.");
     return;
   }
   line.weeks.forEach((w, i) => {
     const t = w.trim().toUpperCase();
-    if (t !== "A" && (t.length !== 7 || /[^DNALO]/.test(t))) errors.push(`Line week ${i + 1} must be 7 codes (D N A L O) or "A" (has "${w}").`);
+    if (t !== "A" && (t.length !== 7 || /[^DNALO]/.test(t))) errors.push(`La semana ${i + 1} de la línea debe tener 7 códigos (D N A L O) o "A" (tiene "${w}").`);
   });
   if (line.offsets) {
     for (const [g, o] of Object.entries(line.offsets)) {
-      if (!groups.includes(g)) errors.push(`Offset given for unknown group ${g}.`);
-      if (!Number.isInteger(o)) errors.push(`Offset of group ${g} must be a whole number of weeks.`);
+      if (!groups.includes(g)) errors.push(`La posición inicial corresponde al grupo desconocido ${g}.`);
+      if (!Number.isInteger(o)) errors.push(`La posición inicial del grupo ${g} debe ser un número entero de semanas.`);
     }
   }
   if (errors.length) return;
@@ -104,12 +105,12 @@ function validateLine(p: Proposal, errors: string[], coverage: string[]) {
       }
       if (d !== 1 || n !== 1) {
         bad++;
-        if (msgs.length < 8) msgs.push(`Calendar week ${w + 1} of ${P}, ${DAY_NAMES[c]}: ${d} day and ${n} night shifts (need 1 and 1).`);
+        if (msgs.length < 8) msgs.push(`Semana ${w + 1} de ${P}, ${DAY_NAMES_ES[c]}: ${d} turnos de día y ${n} de noche (se necesita uno de cada uno).`);
       }
     }
   }
   coverage.push(...msgs);
-  if (bad > msgs.length) coverage.push(`… and ${bad - msgs.length} more days without exactly one day and one night shift.`);
+  if (bad > msgs.length) coverage.push(`… y ${bad - msgs.length} días más sin exactamente un turno de día y uno de noche.`);
 }
 
 // --------------------------------------------------------------------------------------------
@@ -130,9 +131,9 @@ export function validateProposal(p: Proposal): Validation {
   const errors: string[] = [];
   const coverage: string[] = [];
   const groups = groupList(p);
-  if (groups.length === 0) errors.push("No groups defined.");
-  if (new Set(groups).size !== groups.length) errors.push("Duplicate group letters.");
-  if (p.startDate && !isMonday(dayNum(p.startDate))) errors.push("startDate must be a Monday.");
+  if (groups.length === 0) errors.push("No hay grupos definidos.");
+  if (new Set(groups).size !== groups.length) errors.push("Hay letras de grupo duplicadas.");
+  if (p.startDate && !isMonday(dayNum(p.startDate))) errors.push("La fecha de inicio debe ser lunes.");
 
   if (p.line) {
     validateLine(p, errors, coverage);
@@ -141,12 +142,12 @@ export function validateProposal(p: Proposal): Validation {
 
   if (p.rows.length > 0) {
     p.rows.forEach((r, i) => {
-      if (r.length !== 7) errors.push(`Row ${i + 1} must have 7 codes (has ${r.length}).`);
-      if (/[^DNALO]/.test(r)) errors.push(`Row ${i + 1} has invalid codes (allowed: D N A L O).`);
+      if (r.length !== 7) errors.push(`La fila ${i + 1} debe tener 7 códigos (tiene ${r.length}).`);
+      if (/[^DNALO]/.test(r)) errors.push(`La fila ${i + 1} contiene códigos inválidos (permitidos: D N A L O).`);
     });
     const R = p.rows.length;
     const rotating = groups.length - (p.admin.enabled && !p.admin.embedded ? 1 : 0);
-    if (rotating !== R) errors.push(`${R} rows need ${R} rotating groups, but there are ${rotating}.`);
+    if (rotating !== R) errors.push(`${R} filas necesitan ${R} grupos rotativos, pero hay ${rotating}.`);
     for (let c = 0; c < 7; c++) {
       let d = 0;
       let n = 0;
@@ -154,19 +155,19 @@ export function validateProposal(p: Proposal): Validation {
         if (r[c] === "D") d++;
         if (r[c] === "N") n++;
       }
-      const day = DAY_NAMES[c];
-      if (d !== 1) coverage.push(`${day}: ${d} day shifts across rows (need exactly 1).`);
-      if (n !== 1) coverage.push(`${day}: ${n} night shifts across rows (need exactly 1).`);
+      const day = DAY_NAMES_ES[c];
+      if (d !== 1) coverage.push(`${day}: ${d} turnos de día en las filas (se necesita exactamente 1).`);
+      if (n !== 1) coverage.push(`${day}: ${n} turnos de noche en las filas (se necesita exactamente 1).`);
     }
   }
   if (p.admin.enabled && !p.admin.embedded) {
     const order = adminOrder(p);
-    if (order.some((g) => !groups.includes(g))) errors.push("Admin order contains unknown groups.");
-    if (!p.admin.stints && p.rows.length > 0) errors.push("Admin enabled but no stint plan.");
+    if (order.some((g) => !groups.includes(g))) errors.push("El orden administrativo contiene grupos desconocidos.");
+    if (!p.admin.stints && p.rows.length > 0) errors.push("La administración está activada pero no tiene un plan de períodos.");
     const st = p.admin.stints;
-    if (st?.type === "monthly" && (st.day < 1 || st.day > 31)) errors.push("Monthly changeover day must be 1–31.");
+    if (st?.type === "monthly" && (st.day < 1 || st.day > 31)) errors.push("El día de cambio mensual debe estar entre 1 y 31.");
     if (st?.type === "dates") {
-      for (const d of st.dates) if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) errors.push(`Changeover date "${d}" is not YYYY-MM-DD.`);
+      for (const d of st.dates) if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) errors.push(`La fecha de cambio "${d}" no tiene el formato AAAA-MM-DD.`);
     }
   }
   return { errors, coverage };
@@ -257,7 +258,7 @@ const lcm = (a: number, b: number) => (a / gcd(a, b)) * b;
  */
 export function generateSchedule(p: Proposal, to: string): Schedule {
   const { errors } = validateProposal(p);
-  if (errors.length) throw new Error(`Invalid proposal "${p.id}": ${errors.join(" ")}`);
+  if (errors.length) throw new Error(`Propuesta inválida "${p.id}": ${errors.join(" ")}`);
 
   const groups = groupList(p);
   const shiftTypes = resolveShiftTypes(p);
@@ -336,7 +337,7 @@ export function generateSchedule(p: Proposal, to: string): Schedule {
     const adj = (p.adjustments ?? [])
       .map((a) => {
         const d = dayNum(a.monday);
-        if (!isMonday(d)) throw new Error(`Adjustment ${a.year}: ${a.monday} is not a Monday.`);
+        if (!isMonday(d)) throw new Error(`Ajuste ${a.year}: ${a.monday} no es lunes.`);
         return { ...a, week: (d - startDay) / 7 };
       })
       .sort((a, b) => a.week - b.week);
@@ -386,7 +387,7 @@ export function generateSchedule(p: Proposal, to: string): Schedule {
         const out = order[(order.indexOf(admin) + 1) % order.length];
         const inn = admin;
         const slot = slotOf.get(out);
-        if (slot === undefined) throw new Error(`Changeover on ${isoOf(startDay + i)}: group ${out} has no rotation slot.`);
+        if (slot === undefined) throw new Error(`Cambio del ${isoOf(startDay + i)}: el grupo ${out} no tiene puesto de rotación.`);
         slotOf.delete(out);
         slotOf.set(inn, slot);
         const prevDay = i - 1;

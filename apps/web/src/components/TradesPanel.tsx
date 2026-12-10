@@ -32,21 +32,21 @@ export function TradesPanel({ s, from, to, rules, proposal, onCreate }: { s: Sch
   return (
     <div>
       <div className="card">
-        <h2>Like-for-like trades</h2>
-        <p className="muted">A group gives its D (or N) on a date to a partner who is free that day; the partner gives back the same type on a day the group is free. Both people must still pass every rule (no more violations than before).</p>
+        <h2>Intercambios de turnos equivalentes</h2>
+        <p className="muted">Un grupo cede su D (o N) a otro que está libre ese día; el otro devuelve el mismo tipo de turno cuando el primer grupo esté libre. Ambos deben seguir cumpliendo las reglas, sin aumentar los incumplimientos.</p>
         <div className="bar" style={{ border: 0, padding: 0 }}>
-          <label>Group <select value={g} onChange={(e) => { setGroup(e.target.value); setDate(null); }}>{s.groups.map((x) => <option key={x}>{x}</option>)}</select></label>
-          <label>Date <input type="date" value={day} min={from} max={to} onChange={(e) => setDate(e.target.value)} /></label>
-          <label>± days <input type="number" value={win} min={1} max={42} onChange={(e) => setWin(+e.target.value)} /></label>
-          <span>{g} on that day: {mine ? show(mine) : "—"}</span>
+          <label>Grupo <select value={g} onChange={(e) => { setGroup(e.target.value); setDate(null); }}>{s.groups.map((x) => <option key={x}>{x}</option>)}</select></label>
+          <label>Fecha <input type="date" value={day} min={from} max={to} onChange={(e) => setDate(e.target.value)} /></label>
+          <label>± días <input type="number" value={win} min={1} max={42} onChange={(e) => setWin(+e.target.value)} /></label>
+          <span>{g} ese día: {mine ? show(mine) : "—"}</span>
         </div>
         {mine !== "D" && mine !== "N" ? (
-          <p className="muted">Pick a date on which the group starts a D or N shift.</p>
+          <p className="muted">Elige una fecha en que el grupo inicie un turno D o N.</p>
         ) : trades.length === 0 ? (
-          <p className="warn">No like-for-like trade is possible for this shift.</p>
+          <p className="warn">No hay intercambios equivalentes posibles para este turno.</p>
         ) : (
           <table className="t" style={{ marginTop: 8 }}>
-            <thead><tr><th>Partner</th><th>{g} gives ({mine})</th><th>Partner gives back</th><th>Before → after, {g}</th></tr></thead>
+            <thead><tr><th>Otro grupo</th><th>{g} cede ({mine})</th><th>El otro grupo devuelve</th><th>Antes → después, {g}</th></tr></thead>
             <tbody>
               {trades.map((t, i) => {
                 const after = applyTrade(s, t);
@@ -72,28 +72,28 @@ export function TradesPanel({ s, from, to, rules, proposal, onCreate }: { s: Sch
       </div>
 
       <div className="card">
-        <h2>Best weekend break with trades</h2>
-        <p className="muted">Longest block of free days containing a Saturday and Sunday that {g} can reach with up to N trades inside the window.</p>
+        <h2>Mejor descanso de fin de semana con intercambios</h2>
+        <p className="muted">Bloque más largo de días libres que incluye sábado y domingo y que {g} puede lograr con hasta N intercambios en el período.</p>
         <div className="bar" style={{ border: 0, padding: 0 }}>
-          <label>Trades <select value={n} onChange={(e) => setN(+e.target.value)}><option value={1}>1</option><option value={2}>2</option></select></label>
-          <label>Window (weeks from the interval start) <input type="number" min={1} max={8} value={weeks} onChange={(e) => setWeeks(+e.target.value)} /></label>
-          <button className="primary" onClick={() => setBrk(bestBreakWithTrades(s, g, n, { from: from, weeks, rules, window: win }))}>Search</button>
+          <label>Intercambios <select value={n} onChange={(e) => setN(+e.target.value)}><option value={1}>1</option><option value={2}>2</option></select></label>
+          <label>Período (semanas desde el inicio) <input type="number" min={1} max={8} value={weeks} onChange={(e) => setWeeks(+e.target.value)} /></label>
+          <button className="primary" onClick={() => setBrk(bestBreakWithTrades(s, g, n, { from: from, weeks, rules, window: win }))}>Buscar</button>
         </div>
         {brk && (
           <p>
-            Without trades: <b>{brk.baseline.length} days</b> (from {brk.baseline.start}). With {n}: <b>{brk.best.length} days</b> (from {brk.best.start}).
-            {brk.best.trades.map((t, i) => <span key={i} className="muted"> · {t.group} gives {t.type} {t.give} to {t.partner}, who gives back {t.take}</span>)}
+            Sin intercambios: <b>{brk.baseline.length} días</b> (desde {brk.baseline.start}). Con {n}: <b>{brk.best.length} días</b> (desde {brk.best.start}).
+            {brk.best.trades.map((t, i) => <span key={i} className="muted"> · {t.group} cede {t.type} el {t.give} a {t.partner}, que devuelve el {t.take}</span>)}
           </p>
         )}
       </div>
 
       <div className="card">
-        <h2>Holiday swap planner</h2>
-        <p className="muted">Goes year by year: where a group works the same shift on the same holiday as the year before, it looks for a like-for-like swap with a group that did not work that shift. Needs an interval of two or more years to be useful.</p>
+        <h2>Planificador de intercambios en asuetos</h2>
+        <p className="muted">Revisa cada año y, cuando un grupo trabaja el mismo turno en el mismo asueto que el año anterior, busca un intercambio equivalente con otro grupo. Es útil para períodos de dos años o más.</p>
         <div className="bar" style={{ border: 0, padding: 0 }}>
-          <label><input type="checkbox" checked={a44} onChange={(e) => setA44(e.target.checked)} /> allow a 44 h week (swap weeks only)</label>
-          <label><input type="checkbox" checked={a1} onChange={(e) => setA1(e.target.checked)} /> allow a 1-free-day week (swap weeks only)</label>
-          <button className="primary" onClick={runPlan}>Plan swaps</button>
+          <label><input type="checkbox" checked={a44} onChange={(e) => setA44(e.target.checked)} /> permitir semanas de 44 h (solo en semanas con intercambios)</label>
+          <label><input type="checkbox" checked={a1} onChange={(e) => setA1(e.target.checked)} /> permitir semanas con un solo día libre (solo en semanas con intercambios)</label>
+          <button className="primary" onClick={runPlan}>Planificar intercambios</button>
         </div>
         {planErr && <p className="err">{planErr}</p>}
         {plan && (
@@ -102,29 +102,29 @@ export function TradesPanel({ s, from, to, rules, proposal, onCreate }: { s: Sch
               <div className="hero-icon">{plan.swaps.length ? "✓" : "i"}</div>
               <div>
                 <div className="hero-title">
-                  {plan.swaps.length ? `${plan.swaps.length} swaps cut same-holiday repeats from ${plan.before.repeats} to ${plan.after.repeats}` : "No like-for-like swap is possible here"}
+                  {plan.swaps.length ? `${plan.swaps.length} intercambios reducen las repeticiones del mismo asueto de ${plan.before.repeats} a ${plan.after.repeats}` : "No es posible un intercambio equivalente"}
                 </div>
                 <div className="hero-sub">
                   {plan.swaps.length
-                    ? `Longest streak ${plan.before.maxStreak} → ${plan.after.maxStreak} years. ${plan.remaining.length} repeats could not be removed.`
-                    : "The groups' phases interlock, so every partner is working or recovering when you would need them. Ritmo 5 is the known example."}
+                    ? `Racha máxima ${plan.before.maxStreak} → ${plan.after.maxStreak} años. No se pudieron eliminar ${plan.remaining.length} repeticiones.`
+                    : "Las fases de los grupos se entrelazan y los posibles compañeros están trabajando o descansando cuando se les necesita. Ritmo 5 es un ejemplo conocido."}
                 </div>
               </div>
             </div>
             {plan.swaps.length > 0 && (
               <>
-                <p className="muted" style={{ marginTop: 8 }}>Swaps per year: {Object.entries(plan.perYear).map(([y, n]) => `${y}: ${n}`).join(" · ")}</p>
+                <p className="muted" style={{ marginTop: 8 }}>Intercambios por año: {Object.entries(plan.perYear).map(([y, n]) => `${y}: ${n}`).join(" · ")}</p>
                 <div style={{ maxHeight: 280, overflow: "auto" }}>
                   <table className="t">
-                    <thead><tr><th>Year</th><th>Holiday</th><th>Group</th><th>Gives</th><th>To</th><th>Gets back</th></tr></thead>
+                    <thead><tr><th>Año</th><th>Asueto</th><th>Grupo</th><th>Cede</th><th>A</th><th>Recibe</th></tr></thead>
                     <tbody>
                       {plan.swaps.map((x, i) => (
-                        <tr key={i}><td>{x.year}</td><td>{x.name}</td><th>{x.trade.group}</th><td>{x.trade.type} on {x.trade.give}</td><th>{x.trade.partner}</th><td>{x.trade.take}</td></tr>
+                        <tr key={i}><td>{x.year}</td><td>{x.name}</td><th>{x.trade.group}</th><td>{x.trade.type} el {x.trade.give}</td><th>{x.trade.partner}</th><td>{x.trade.take}</td></tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-                <button style={{ marginTop: 8 }} onClick={() => onCreate({ ...proposal, id: `${proposal.id}-swaps`, name: `${proposal.name} (with holiday swaps)`, overrides: [...(proposal.overrides ?? []), ...plan.overrides] })}>Save schedule with these swaps as a new proposal</button>
+                <button style={{ marginTop: 8 }} onClick={() => onCreate({ ...proposal, id: `${proposal.id}-swaps`, name: `${proposal.name} (con intercambios de asuetos)`, overrides: [...(proposal.overrides ?? []), ...plan.overrides] })}>Guardar horario con estos intercambios como propuesta nueva</button>
               </>
             )}
           </div>

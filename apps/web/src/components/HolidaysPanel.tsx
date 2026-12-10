@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Analysis } from "../analysis";
 import { GroupChip, groupColor } from "./GroupChip";
 
-const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const plural = (n: number, w: string) => `${n} ${n === 1 ? w : ({ "año": "años", "vez": "veces", "grupo-año": "grupos-año" } as Record<string, string>)[w] ?? `${w}s`}`;
 const rg = (r: [number, number]) => (r[0] === r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`);
 
 type Level = "pass" | "warn" | "fail" | "info";
@@ -18,18 +18,18 @@ export function HolidaysPanel({ a }: { a: Analysis }) {
 
   // ---- hero: one plain verdict ----
   let level: Level = "pass";
-  let title = "Holidays are shared evenly";
+  let title = "Los festivos están repartidos de manera equilibrada";
   if (!multi) {
     level = "info";
-    title = "Pick at least two years to judge holiday fairness";
+    title = "Elige al menos dos años para evaluar el reparto de festivos";
   } else if (f.maxStreak >= 4 || f.both2431 > 3) {
     level = "fail";
-    title = "Some groups get the same holidays year after year";
+    title = "Algunos grupos trabajan los mismos festivos año tras año";
   } else if (f.maxStreak >= 3 || f.both2431 > 0 || gap > 4) {
     level = "warn";
-    title = "Holidays are mostly fair, with some repeats worth a look";
+    title = "El reparto es bastante equilibrado, pero conviene revisar algunas repeticiones";
   } else if (f.repeats > 0) {
-    title = "Holidays are shared evenly; a few repeat from one year to the next";
+    title = "Los festivos están repartidos de manera equilibrada, con algunas repeticiones";
   }
   const icon = level === "pass" ? "✓" : level === "info" ? "i" : "!";
   const top = f.streaks[0];
@@ -46,18 +46,18 @@ export function HolidaysPanel({ a }: { a: Analysis }) {
       <div className={`hero ${level}`}>
         <div className="hero-icon">{icon}</div>
         <div>
-          <div className="hero-kicker">Holidays · {f.years.length ? `${f.years[0]}–${f.years.at(-1)}` : "no full year in the interval"}</div>
+          <div className="hero-kicker">Festivos · {f.years.length ? `${f.years[0]}–${f.years.at(-1)}` : "ningún año completo en el intervalo"}</div>
           <div className="hero-title">{title}</div>
           <div className="hero-sub">
             {multi ? (
               <>
-                Over {plural(f.years.length, "year")}, each group works between <b>{spreadHol[0]}</b> and <b>{spreadHol[1]}</b> legal-holiday shifts
-                {gap === 0 ? " (exactly the same)" : ` (a gap of ${gap})`}.{" "}
-                {f.repeats === 0 ? "Nobody works the same shift on the same holiday two years running." : <>A group works the same shift on the same holiday as the year before <b>{plural(f.repeats, "time")}</b>{top && top.len >= 2 ? `; the longest run is group ${top.group} on ${top.name}, ${top.fromYear}–${top.toYear}` : ""}.</>}{" "}
-                {eve.length ? `The same group works the NIGHT of both 24 and 31 Dec ${plural(eve.length, "time")}: ${eve.slice(0, 4).map((x) => `${x.group} in ${x.year}`).join(", ")}${eve.length > 4 ? ", …" : ""}.` : "No group works the night shift on both 24 and 31 Dec in the same year."}
+                En {plural(f.years.length, "año")}, cada grupo trabaja entre <b>{spreadHol[0]}</b> y <b>{spreadHol[1]}</b> turnos en festivos legales
+                {gap === 0 ? " (exactamente lo mismo)" : ` (una diferencia de ${gap})`}.{" "}
+                {f.repeats === 0 ? "Nadie trabaja el mismo turno en el mismo festivo dos años seguidos." : <>Un grupo trabaja el mismo turno en el mismo festivo que el año anterior <b>{plural(f.repeats, "vez")}</b>{top && top.len >= 2 ? `; la racha más larga es del grupo ${top.group} en ${top.name}, ${top.fromYear}–${top.toYear}` : ""}.</>}{" "}
+                {eve.length ? `Un mismo grupo trabaja las NOCHES del 24 y 31 de diciembre ${plural(eve.length, "vez")}: ${eve.slice(0, 4).map((x) => `${x.group} en ${x.year}`).join(", ")}${eve.length > 4 ? ", …" : ""}.` : "Ningún grupo trabaja las noches del 24 y 31 de diciembre en el mismo año."}
               </>
             ) : (
-              "Widen the interval in the top bar (for example, 10 years) to compare years."
+              "Amplía el intervalo en la barra superior (por ejemplo, a 10 años) para comparar años."
             )}
           </div>
         </div>
@@ -66,11 +66,11 @@ export function HolidaysPanel({ a }: { a: Analysis }) {
       {multi && (
         <div className={`eve-callout ${eve.length ? "bad" : "good"}`} role={eve.length ? "alert" : undefined}>
           <div className="eve-head">
-            <span className="eve-badge">{eve.length ? "24 + 31 DEC" : "24 + 31 DEC ✓"}</span>
+            <span className="eve-badge">{eve.length ? "24 + 31 DIC" : "24 + 31 DIC ✓"}</span>
             <b>
               {eve.length
-                ? `The same group works the NIGHT shift on both 24 and 31 December in ${plural(eveYears.length, "year")} (${plural(eve.length, "group-year")}).`
-                : "No group works the night shift on both 24 and 31 December in the same year."}
+                ? `Un mismo grupo trabaja las NOCHES del 24 y 31 de diciembre en ${plural(eveYears.length, "año")} (${plural(eve.length, "grupo-año")}).`
+                : "Ningún grupo trabaja las noches del 24 y 31 de diciembre en el mismo año."}
             </b>
           </div>
           {eve.length > 0 && (
@@ -80,44 +80,44 @@ export function HolidaysPanel({ a }: { a: Analysis }) {
                   <span className="eve-year">{x.year}</span>
                   <GroupChip groups={groups} g={x.group} flag />
                   <span>
-                    works the <b>night of 24 Dec</b> and the <b>night of 31 Dec</b>
+                    trabaja la <b>noche del 24 de diciembre</b> y la <b>noche del 31 de diciembre</b>
                   </span>
                 </li>
               ))}
             </ul>
           )}
           <div className="muted" style={{ fontSize: 12 }}>
-            Only night shifts are flagged, and a shift counts for the day it starts. A night on one date and a day shift on the other is <b>not</b> flagged, and neither is a night one year and a day shift the next. Flagged chips in the grid below carry a <b>24+31</b> tag.
+            Solo se marcan los turnos nocturnos, que cuentan para el día en que empiezan. Una noche en una fecha y un turno diurno en la otra <b>no</b> se marcan, ni tampoco una noche un año y un turno diurno el siguiente. Las fichas marcadas llevan la etiqueta <b>24+31</b>.
           </div>
         </div>
       )}
 
       <div className="kpi">
-        <div><b>{rg(spreadHol)}</b>legal-holiday shifts per group</div>
-        <div><b className={f.repeats ? "warn" : "ok"}>{f.repeats}</b>same holiday as last year</div>
-        <div><b className={f.maxStreak >= 3 ? "err" : f.maxStreak === 2 ? "warn" : "ok"}>{f.maxStreak || 0}</b>longest run in years</div>
-        <div><b className={f.both2431 ? "warn" : "ok"}>{f.both2431}</b>24 + 31 Dec, same group</div>
-        <div><b>{rg(f.spreads.eveNights)}</b>24/31 Dec nights per group</div>
+        <div><b>{rg(spreadHol)}</b>turnos en festivos por grupo</div>
+        <div><b className={f.repeats ? "warn" : "ok"}>{f.repeats}</b>mismo festivo que el año anterior</div>
+        <div><b className={f.maxStreak >= 3 ? "err" : f.maxStreak === 2 ? "warn" : "ok"}>{f.maxStreak || 0}</b>racha máxima en años</div>
+        <div><b className={f.both2431 ? "warn" : "ok"}>{f.both2431}</b>24 y 31 dic., mismo grupo</div>
+        <div><b>{rg(f.spreads.eveNights)}</b>noches del 24/31 dic. por grupo</div>
       </div>
 
       <div className="card">
-        <h2>Who works each holiday</h2>
+        <h2>Quién trabaja cada festivo</h2>
         <p className="muted" style={{ marginTop: 0 }}>
-          Every chip is a group working a shift that <i>starts</i> on that holiday: ☀ day, ☾ night. A <span style={{ color: "var(--bad)", fontWeight: 700 }}>red ring</span> means that group worked the same shift on the same holiday last year; a <span className="tag2431">24+31</span> tag on a Nochebuena / Nochevieja night means the same group works the night of both dates that year. For 24 and 31 Dec only nights count: a day shift is never ringed or tagged.
+          Cada ficha representa un grupo cuyo turno <i>empieza</i> ese festivo: ☀ día, ☾ noche. Un <span style={{ color: "var(--bad)", fontWeight: 700 }}>círculo rojo</span> indica que el grupo trabajó el mismo turno en ese festivo el año anterior; la etiqueta <span className="tag2431">24+31</span> indica que trabaja las noches de ambas fechas ese año. Para el 24 y 31 de diciembre solo cuentan las noches.
         </p>
         <div className="gsel" style={{ marginBottom: 6 }}>
-          <span className="muted">Highlight my group:</span>
-          <button className={sel === null ? "" : "off"} onClick={() => setSel(null)}><span className="gchip" style={{ borderColor: "#666" }}><b>All</b></span></button>
+          <span className="muted">Destacar mi grupo:</span>
+          <button className={sel === null ? "" : "off"} onClick={() => setSel(null)}><span className="gchip" style={{ borderColor: "#666" }}><b>Todos</b></span></button>
           {groups.map((g) => (
-            <button key={g} className={sel === null || sel === g ? "" : "off"} onClick={() => setSel(sel === g ? null : g)} title={`Show only group ${g}`}>
+            <button key={g} className={sel === null || sel === g ? "" : "off"} onClick={() => setSel(sel === g ? null : g)} title={`Mostrar solo el grupo ${g}`}>
               <GroupChip groups={groups} g={g} />
             </button>
           ))}
         </div>
         {mine && (
           <p className="explain" style={{ margin: "6px 0" }}>
-            Group <b>{mine.group}</b> works <b>{mine.holidayShifts}</b> legal-holiday shifts ({mine.holidayShifts - mine.holidayNights} day, {mine.holidayNights} night) and <b>{mine.eveNights}</b> night{mine.eveNights === 1 ? "" : "s"} on 24/31 Dec
-            {mine.longestHolidayStreak && mine.longestHolidayStreak.len >= 2 ? `; its longest run is ${mine.longestHolidayStreak.holiday} for ${mine.longestHolidayStreak.len} years in a row` : "; it never repeats a holiday in consecutive years"}.
+            El grupo <b>{mine.group}</b> trabaja <b>{mine.holidayShifts}</b> turnos en festivos ({mine.holidayShifts - mine.holidayNights} diurnos y {mine.holidayNights} nocturnos) y <b>{mine.eveNights}</b> noches del 24/31 de diciembre
+            {mine.longestHolidayStreak && mine.longestHolidayStreak.len >= 2 ? `; su racha más larga es ${mine.longestHolidayStreak.holiday} durante ${mine.longestHolidayStreak.len} años seguidos` : "; no repite un festivo en años consecutivos"}.
           </p>
         )}
         <div className="scroll-x">
@@ -138,7 +138,7 @@ export function HolidaysPanel({ a }: { a: Analysis }) {
                       const repeated = prev?.[shift] === g && (!isEve || shift === "N");
                       return (
                         <GroupChip key={shift} groups={groups} g={g} mark={shift === "D" ? "☀" : "☾"} dim={sel !== null && sel !== g} ring={repeated} flag={both}
-                          title={`${k.name} ${y}: group ${g}, ${shift === "D" ? "day" : "night"} shift${repeated ? " (same shift last year)" : ""}${both ? " — the same group also works the night of the other eve this year" : ""}`}>
+                          title={`${k.name} ${y}: grupo ${g}, turno ${shift === "D" ? "diurno" : "nocturno"}${repeated ? " (mismo turno el año anterior)" : ""}${both ? " — el mismo grupo también trabaja la noche de la otra fecha este año" : ""}`}>
                           {both && <span className="tag2431">24+31</span>}
                         </GroupChip>
                       );
@@ -150,15 +150,15 @@ export function HolidaysPanel({ a }: { a: Analysis }) {
             </tbody>
           </table>
         </div>
-        <p className="muted">* 24 and 31 Dec are not legal holidays but are tracked; only night shifts count there, for both the same-year pair and consecutive years. {legalKeys.length} legal holidays per year; the “3 and 5 Aug holidays” switch in the top bar adds the San Salvador ones.</p>
+        <p className="muted">* El 24 y 31 de diciembre no son festivos legales, pero se registran; solo cuentan los turnos nocturnos, tanto para la pareja en el mismo año como para años consecutivos. Hay {legalKeys.length} festivos legales al año; la opción «3 y 5 de agosto» agrega los de San Salvador.</p>
       </div>
 
       <div className="two">
         <div className="card hbars">
-          <h2>Total holiday load per group</h2>
+          <h2>Turnos en festivos por grupo</h2>
           <div className="legend">
-            <span><span className="sw" style={{ background: "#666" }} />solid = day shift</span>
-            <span><span className="sw hatch" style={{ background: "#666" }} />striped = night shift</span>
+            <span><span className="sw" style={{ background: "#666" }} />sólido = turno diurno</span>
+            <span><span className="sw hatch" style={{ background: "#666" }} />rayado = turno nocturno</span>
           </div>
           {a.metrics.groups.map((g) => {
             const day = g.holidayShifts - g.holidayNights;
@@ -166,34 +166,34 @@ export function HolidaysPanel({ a }: { a: Analysis }) {
             return (
               <div className="row" key={g.group}>
                 <GroupChip groups={groups} g={g.group} />
-                <div className="stack" title={`Group ${g.group}: ${day} day + ${g.holidayNights} night legal-holiday shifts`}>
+                <div className="stack" title={`Grupo ${g.group}: ${day} turnos diurnos + ${g.holidayNights} nocturnos en festivos`}>
                   <div style={{ width: `${(day / maxShifts) * 100}%`, background: c }} />
                   <div className="hatch" style={{ width: `${(g.holidayNights / maxShifts) * 100}%`, background: c }} />
                 </div>
-                <span className="muted"><b style={{ color: "var(--text)" }}>{g.holidayShifts}</b> shifts ({day} ☀ + {g.holidayNights} ☾) · {g.eveNights} on 24/31 Dec</span>
+                <span className="muted"><b style={{ color: "var(--text)" }}>{g.holidayShifts}</b> turnos ({day} ☀ + {g.holidayNights} ☾) · {g.eveNights} el 24/31 dic.</span>
               </div>
             );
           })}
         </div>
 
         <div className="card">
-          <h2>Same holiday, year after year</h2>
+          <h2>El mismo festivo, año tras año</h2>
           {f.streaks.length === 0 ? (
-            <p className="ok">✓ No group works the same shift on the same holiday in consecutive years.</p>
+            <p className="ok">✓ Ningún grupo trabaja el mismo turno en el mismo festivo en años consecutivos.</p>
           ) : (
             <ul className="plain">
               {f.streaks.slice(0, 12).map((t, i) => (
                 <li key={i}>
                   <GroupChip groups={groups} g={t.group} />
                   <span className={t.len >= 3 ? "err" : ""}>
-                    works <b>{t.name}</b>{t.shift ? ` (${t.shift === "D" ? "day" : "night"} shift)` : ""} {plural(t.len, "year")} in a row ({t.fromYear}–{t.toYear}){t.len >= 3 ? " — worth swapping" : ""}
+                    trabaja <b>{t.name}</b>{t.shift ? ` (turno ${t.shift === "D" ? "diurno" : "nocturno"})` : ""} durante {plural(t.len, "año")} seguidos ({t.fromYear}–{t.toYear}){t.len >= 3 ? " — conviene valorar un intercambio" : ""}
                   </span>
                 </li>
               ))}
-              {f.streaks.length > 12 && <li className="muted">… and {f.streaks.length - 12} more.</li>}
+              {f.streaks.length > 12 && <li className="muted">… y {f.streaks.length - 12} más.</li>}
             </ul>
           )}
-          <p className="muted">Looking for a fix? The <b>Trades</b> tab plans swaps between groups, and <b>Optimise</b> re-orders the admin stints to spread holidays.</p>
+          <p className="muted">Para mejorar el reparto, <b>Intercambios</b> planifica cambios entre grupos y <b>Optimizar</b> reordena los períodos administrativos.</p>
         </div>
       </div>
     </div>

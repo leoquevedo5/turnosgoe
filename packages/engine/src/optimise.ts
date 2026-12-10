@@ -153,8 +153,8 @@ export interface StintOptimiserResult {
 /** Expand a stint plan into explicit lengths covering `weeks` weeks. */
 export function stintLengths(p: Proposal, weeks: number): number[] {
   const plan = p.admin.stints;
-  if (!plan) throw new Error("Proposal has no stint plan.");
-  if (!isWeekPlan(plan)) throw new Error("The stint optimiser works on whole-week stints, not calendar-date changeovers.");
+  if (!plan) throw new Error("La propuesta no tiene un plan de períodos administrativos.");
+  if (!isWeekPlan(plan)) throw new Error("El optimizador de períodos necesita semanas completas, no cambios por fecha de calendario.");
   const ch = changeoverWeeks(plan, weeks + 64);
   const out: number[] = [];
   let prev = 0;
@@ -170,7 +170,7 @@ export function stintLengths(p: Proposal, weeks: number): number[] {
  * for |length − preferred| and a penalty for "Sunday day shift then admin" exits.
  */
 export function optimiseStints(p: Proposal, to: string, opts: StintOptimiserOptions = {}): StintOptimiserResult {
-  if (p.line || !p.admin.enabled || p.admin.embedded || !p.admin.stints) throw new Error("Stint optimiser needs a proposal with a separate admin group and a stint plan.");
+  if (p.line || !p.admin.enabled || p.admin.embedded || !p.admin.stints) throw new Error("El optimizador necesita un grupo administrativo separado y un plan de períodos.");
   const min = opts.min ?? 2;
   const max = opts.max ?? 8;
   const iterations = opts.iterations ?? 5000;
@@ -185,7 +185,7 @@ export function optimiseStints(p: Proposal, to: string, opts: StintOptimiserOpti
   const weeks = Math.ceil((w.to - probe.startDay + 1) / 7);
 
   const plan = p.admin.stints;
-  if (!isWeekPlan(plan)) throw new Error("The stint optimiser works on whole-week stints, not calendar-date changeovers.");
+  if (!isWeekPlan(plan)) throw new Error("El optimizador de períodos necesita semanas completas, no cambios por fecha de calendario.");
   const preferred = opts.preferred ?? (plan.type === "fixed" ? plan.length : plan.lengths[plan.lengths.length - 1]);
   const clamp = (x: number) => Math.min(max, Math.max(min, x));
   // enough stints to cover the horizon even if every one is at the minimum

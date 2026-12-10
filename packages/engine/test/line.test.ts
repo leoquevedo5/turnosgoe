@@ -56,7 +56,7 @@ describe("line generator", () => {
     const v = validateProposal(bad);
     expect(v.errors).toEqual([]);
     expect(v.coverage.length).toBeGreaterThan(0);
-    expect(v.coverage[0]).toMatch(/Calendar week \d+ of 6/);
+    expect(v.coverage[0]).toMatch(/Semana \d+ de 6/);
   });
 
   it("default offsets follow the admin order × stint length", () => {

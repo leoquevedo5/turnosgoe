@@ -1,0 +1,11 @@
+CREATE TABLE IF NOT EXISTS proposals (
+  id TEXT PRIMARY KEY NOT NULL,
+  payload TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS login_attempts (
+  key TEXT PRIMARY KEY NOT NULL,
+  window_start INTEGER NOT NULL,
+  attempts INTEGER NOT NULL
+);

@@ -16,8 +16,18 @@ export interface PayParams {
   ordinaryNightHours: number;
   nightSurcharge: number;
   otSurcharge: number;
-  /** Multiplier of an overtime night hour. Default 1 + OT + night = 2.25 (some read it as 2.5). */
+  /**
+   * Multiplier of an overtime night hour. Default 1 + OT + night = 2.25 (225%). FLAGGED: the Código de Trabajo sets the
+   * night surcharge (Art. 168) and the overtime surcharge (Art. 169) separately and does not say how they combine; some
+   * payrolls use 2.5.
+   */
   otNightMultiplier: number;
+  /**
+   * Divisor of the daily salary that gives the base hour (Art. 142 B) 2): the hours of the ordinary jornada).
+   * "jornada" (default): 8 for a day jornada, 7 for a night jornada (`ordinaryDayHours` / `ordinaryNightHours`), so every
+   * surcharge in a night jornada is worth 8/7 base-hours per hour. "eight": always 8, the specification's original reading.
+   */
+  hourDivisor: "jornada" | "eight";
   /** Extra on every hour worked on a holiday date, as a fraction × the hour multiplier. */
   holidaySurcharge: number;
   /** Merge touching blocks of the same group into one jornada (default true). */
@@ -37,6 +47,7 @@ export const DEFAULT_PAY: PayParams = {
   nightSurcharge: 0.25,
   otSurcharge: 1.0,
   otNightMultiplier: 2.25,
+  hourDivisor: "jornada",
   holidaySurcharge: 1.0,
   mergeContinuous: true,
   separate8h: false,
@@ -58,6 +69,8 @@ export interface PaySegment {
   extra: number;
   /** Holiday surcharge in base-hours. */
   holidayExtra: number;
+  /** Value of one hour of this jornada in base-hours (8 ÷ the hour divisor): 1 by day, 8/7 by night by default. */
+  hourValue: number;
 }
 
 /** What an extra-pay segment is paid for. */
@@ -68,8 +81,20 @@ export function segmentPart(seg: PaySegment): Exclude<PayPartId, "holiday"> {
   return seg.ordinary ? "night" : seg.night ? "otNight" : "otDay";
 }
 
+/** Pay figures are kept in base-hours of salary ÷ days ÷ BASE_DIVISOR (a day jornada's hour). */
+export const BASE_DIVISOR = 8;
+
+/** Value of one hour of a jornada in base-hours, from the hour divisor of Art. 142 B) 2). */
+export function hourValueOf(nightJornada: boolean, p: PayParams): number {
+  if (p.hourDivisor === "eight") return 1;
+  const divisor = nightJornada ? p.ordinaryNightHours : p.ordinaryDayHours;
+  return divisor > 0 ? BASE_DIVISOR / divisor : 1;
+}
+
 export interface JornadaPay {
   nightJornada: boolean;
+  /** Value of one hour of this jornada in base-hours (see `hourValueOf`). */
+  hourValue: number;
   hours: number;
   extra: number;
   holidayExtra: number;
@@ -103,6 +128,7 @@ export function jornadaPay(
   }
   const nightJornada = nightMin / 60 > p.nightJornadaMinHours;
   const ordEnd = start + (nightJornada ? p.ordinaryNightHours : p.ordinaryDayHours) * 60;
+  const hourValue = hourValueOf(nightJornada, p);
 
   const segments: PaySegment[] = [];
   let extra = 0;
@@ -123,14 +149,14 @@ export function jornadaPay(
         ? p.otNightMultiplier
         : 1 + p.otSurcharge;
     const day = Math.floor(t / 1440);
-    const e = (multiplier - (ordinary ? 1 : 0)) * hours;
-    const he = isHolidayDay(day) ? multiplier * p.holidaySurcharge * hours : 0;
+    const e = (multiplier - (ordinary ? 1 : 0)) * hours * hourValue;
+    const he = isHolidayDay(day) ? multiplier * p.holidaySurcharge * hours * hourValue : 0;
     extra += e;
     holidayExtra += he;
-    segments.push({ day, hours, night, ordinary, multiplier, extra: e, holidayExtra: he });
+    segments.push({ day, hours, night, ordinary, multiplier, extra: e, holidayExtra: he, hourValue });
     t = nx;
   }
-  return { nightJornada, hours: (end - start) / 60, extra, holidayExtra, segments };
+  return { nightJornada, hourValue, hours: (end - start) / 60, extra, holidayExtra, segments };
 }
 
 /** Turn a group's blocks into jornadas (merging touching blocks; optionally splitting into 8 h shifts). Admin days are skipped. */
@@ -252,7 +278,7 @@ export function payMonthly(
 }
 
 /** Extra pay as a % of salary for a period: extra base-hours ÷ (days × 8). */
-export const pctOfSalary = (extraHours: number, days: number) => extraHours / (days * 8);
+export const pctOfSalary = (extraHours: number, days: number) => extraHours / (days * BASE_DIVISOR);
 
 export interface ApproachResult {
   id: string;
@@ -345,9 +371,9 @@ export interface BenefitsParams {
 
 export const DEFAULT_BENEFITS: BenefitsParams = {
   items: [
-    { name: "Aguinaldo (30 d vs 15-day minimum; 19 or 21 with seniority)", paid: 30, legalMin: 15 },
+    { name: "Aguinaldo (30 días frente al mínimo de 15; 19 o 21 según antigüedad)", paid: 30, legalMin: 15 },
     { name: "Bono de junio (30 d vs 0)", paid: 30, legalMin: 0 },
-    { name: "Vacation extra on top of the month's salary (20 d vs 4.5 d: 30% of 15 days)", paid: 20, legalMin: 4.5 },
+    { name: "Extra por vacaciones sobre el salario mensual (20 días frente a 4,5: 30 % de 15 días)", paid: 20, legalMin: 4.5 },
   ],
   currentFlat: 0.1,
 };
@@ -362,6 +388,8 @@ export function benefitsOffset(flatPct: number, b: BenefitsParams = DEFAULT_BENE
 
 /** Flags that are shown, never blocking. */
 export const PAY_FLAGS = [
+  "Night overtime is paid at 225% (100% overtime + 25% night on the base hour). The Código de Trabajo sets both surcharges (Arts. 168 and 169) but not how they combine; 250% is the other common reading.",
+  "In a night jornada the base hour is the daily salary ÷ 7, the hours of the ordinary night jornada (Art. 142 B) 2) with Art. 161); by day it is ÷ 8. Which divisor applies to a group that rotates between day and night jornadas is still a question for the lawyer.",
   "Overtime is meant to be occasional: a permanent 12 h rotation relies on it structurally.",
   "Special schedules may need approval from the Dirección General de Trabajo.",
   "Working the weekly rest day adds at least 50% plus a compensatory day.",

@@ -30,16 +30,16 @@ export function PatternSummary({ a }: { a: Analysis }) {
   const currentPage = Math.min(page, maxPage);
   const rows = isPattern ? patternRows(a.proposal) : weeks.slice(currentPage * pageSize, (currentPage + 1) * pageSize).map((m) => row(a.schedule, g, m, isoOf(m)));
   return <div className="card">
-    <h2>{a.proposal.name} — {isPattern ? `${a.proposal.rows.length} rotating groups` : "weekly schedule"}</h2>
-    {isPattern ? <p className="muted">Steady-state rotation rows, Monday to Sunday. Hours include night hours crossing week boundaries; free days are derived from worked hours. Admin handovers, dated adjustments and overrides are not included; see Calendar for actual assignments.</p> : <>
-      <p className="muted">Complete weeks in the selected interval, using the actual generated schedule. A dated schedule or group-specific line cannot be reduced to shared rotation rows without losing information.</p>
-      <div className="bar"><label>Group <select value={g} onChange={(e) => { setGroup(e.target.value); setPage(0); }}>{a.schedule.groups.map((x) => <option key={x}>{x}</option>)}</select></label>
-        <button disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>Previous</button><span>Page {currentPage + 1} of {maxPage + 1}</span><button disabled={currentPage >= maxPage} onClick={() => setPage(currentPage + 1)}>Next</button></div>
+    <h2>{a.proposal.name} — {isPattern ? `${a.proposal.rows.length} grupos rotativos` : "horario semanal"}</h2>
+    {isPattern ? <p className="muted">Filas de rotación en régimen estable, de lunes a domingo. Las horas incluyen noches que cruzan el límite entre semanas; los días libres se derivan de las horas trabajadas. No incluye cambios administrativos ni ajustes o excepciones por fecha; consulta el calendario para ver las asignaciones reales.</p> : <>
+      <p className="muted">Semanas completas del período seleccionado según el horario generado. Un horario por fechas o una secuencia específica por grupo no puede reducirse a filas compartidas sin perder información.</p>
+      <div className="bar"><label>Grupo <select value={g} onChange={(e) => { setGroup(e.target.value); setPage(0); }}>{a.schedule.groups.map((x) => <option key={x}>{x}</option>)}</select></label>
+        <button disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>Anterior</button><span>Página {currentPage + 1} de {maxPage + 1}</span><button disabled={currentPage >= maxPage} onClick={() => setPage(currentPage + 1)}>Siguiente</button></div>
     </>}
     <div className="scroll-x"><table className="pattern-summary"><thead><tr><th>Semana</th>{["LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB", "DOM"].map((d) => <th key={d}>{d}</th>)}<th>Horas</th><th>Libres</th></tr></thead><tbody>
       {rows.map((r) => <tr key={r.label}><th scope="row">{r.label}</th>{r.codes.map((c, i) => <td key={i} className={`c-${c}`}>{c}</td>)}<td className="n">{Number(r.hours.toFixed(2))}</td><td className="n">{r.free}</td></tr>)}
     </tbody></table></div>
-    {!rows.length && <p className="muted">No complete weeks in the selected interval.</p>}
-    <p className="muted">D = day · N = night · A = admin · O = off a night (not free) · L = fully free</p>
+    {!rows.length && <p className="muted">No hay semanas completas en el período seleccionado.</p>}
+    <p className="muted">D = día · N = noche · A = administrativo · O = salida de noche (no libre) · L = día completamente libre</p>
   </div>;
 }

@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { DEFAULT_SHIFT_TYPES, defaultLineStep, groupList, lineOffsets, lineWeekCodes, validateProposal, type HandoverPolicy, type LineConfig, type Proposal, type StintPlan } from "@rotation/engine";
 
 const CYCLE: Record<string, string> = { D: "N", N: "A", A: "L", L: "D", O: "D" };
-const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const DAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 
 /** One line week as 7 codes ("A" is shorthand for AAAAALL). */
 const expandWeek = (w: string) => lineWeekCodes(w).map((c) => c || "L").join("");
@@ -42,10 +42,10 @@ function LineCard({ p, set, coverage, errors }: { p: Proposal; set: (patch: Part
 
   return (
     <div className="card">
-      <h2>Line — one {P}-week sequence, every group at its own offset</h2>
+      <h2>Secuencia de {P} semanas, con una posición inicial por grupo</h2>
       <p className="muted">
-        Group g works line week (w + offset) mod {P || "P"} in calendar week w. A week is 7 codes (D N A L) or just <b>A</b> for an admin week (AAAAALL).
-        Coverage is checked on the generated calendar over one full cycle, so a column of the line may hold any number of D or N.
+        El grupo g hace la semana (w + posición) mod {P || "P"} durante la semana w. Cada semana tiene 7 códigos (D N A L), o <b>A</b> para una semana administrativa (AAAAALL).
+        La cobertura se comprueba en el calendario generado durante un ciclo completo, por lo que una columna puede tener cualquier cantidad de D o N.
       </p>
       <div className="line-editor">
         <div>
@@ -58,33 +58,33 @@ function LineCard({ p, set, coverage, errors }: { p: Proposal; set: (patch: Part
                   {expandWeek(w).split("").map((ch, c) => (
                     <td key={c}><button className={`c-${ch}`} onClick={() => cellClick(i, c)}>{ch}</button></td>
                   ))}
-                  <td><button className="danger" title="Remove week" onClick={() => setWeeks(line.weeks.filter((_, k) => k !== i))}>✕</button></td>
+                  <td><button className="danger" title="Eliminar semana" onClick={() => setWeeks(line.weeks.filter((_, k) => k !== i))}>✕</button></td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <button style={{ marginTop: 6 }} onClick={() => setWeeks([...line.weeks, "LLLLLLL"])}>+ Add week</button>
-          <button style={{ marginTop: 6, marginLeft: 6 }} onClick={() => setWeeks([...line.weeks, "A"])}>+ Add admin week</button>
+          <button style={{ marginTop: 6 }} onClick={() => setWeeks([...line.weeks, "LLLLLLL"])}>+ Añadir semana</button>
+          <button style={{ marginTop: 6, marginLeft: 6 }} onClick={() => setWeeks([...line.weeks, "A"])}>+ Añadir semana administrativa</button>
         </div>
         <label className="field" style={{ display: "block" }}>
-          <span style={{ display: "block", width: "auto", marginBottom: 4 }}>Paste the line (one week per line)</span>
+          <span style={{ display: "block", width: "auto", marginBottom: 4 }}>Pega la secuencia (una semana por línea)</span>
           <textarea rows={Math.min(14, Math.max(6, P))} style={{ width: 230, fontFamily: "monospace" }} value={text} onChange={(e) => onText(e.target.value)} spellCheck={false} />
-          <span className="muted" style={{ width: "auto", display: "block" }}>{P} weeks. 7 codes per line, or A for an admin week.</span>
+          <span className="muted" style={{ width: "auto", display: "block" }}>{P} semanas. 7 códigos por línea o A para una semana administrativa.</span>
         </label>
       </div>
 
-      <h3 style={{ marginTop: 12 }}>Where each group starts</h3>
+      <h3 style={{ marginTop: 12 }}>Dónde comienza cada grupo</h3>
       <div className="field">
-        <span>Spacing</span>
+        <span>Separación</span>
         <input type="number" min={1} placeholder={String(step)} value={line.stintLength ?? ""} onChange={(e) => setLine({ stintLength: e.target.value ? Math.max(1, +e.target.value) : undefined })} />
-        <span className="muted" style={{ width: "auto" }}>weeks between groups; empty = {step} (first run of admin weeks, else P ÷ groups). Default offset = position in the admin order × spacing.</span>
+        <span className="muted" style={{ width: "auto" }}>semanas entre grupos; vacío = {step} (primera secuencia administrativa o P ÷ grupos). Posición predeterminada = lugar en el orden administrativo × separación.</span>
       </div>
       <div className="field">
-        <span>Admin order</span>
+        <span>Orden administrativo</span>
         <input value={p.admin.order ?? groups.join("")} onChange={(e) => set({ admin: { ...p.admin, order: e.target.value.toUpperCase().replace(/[^A-Z]/g, "") } })} />
       </div>
       <div className="field">
-        <span>Offsets (weeks)</span>
+        <span>Posiciones iniciales (semanas)</span>
         {groups.map((g) => (
           <label key={g} style={{ marginRight: 10 }}>
             <b>{g}</b>{" "}
@@ -95,13 +95,13 @@ function LineCard({ p, set, coverage, errors }: { p: Proposal; set: (patch: Part
             }} />
           </label>
         ))}
-        <button onClick={() => setLine({ offsets: undefined })} disabled={!line.offsets}>Reset to default</button>
+        <button onClick={() => setLine({ offsets: undefined })} disabled={!line.offsets}>Restablecer valores</button>
       </div>
-      {eff && <p className="muted">In use: {groups.map((g) => `${g} = ${eff[g]}`).join(" · ")}</p>}
-      <p className="muted">Administrative weeks come straight from the A weeks of the line; the group that is on one is the admin group of that week, and the handover is on the Monday after.</p>
+      {eff && <p className="muted">En uso: {groups.map((g) => `${g} = ${eff[g]}`).join(" · ")}</p>}
+      <p className="muted">Las semanas administrativas proceden de las semanas A de la secuencia; el grupo que las realiza cubre administrativo y el cambio ocurre el lunes siguiente.</p>
 
       <div style={{ marginTop: 8 }}>
-        {errors.length === 0 && coverage.length === 0 && P > 0 && <span className="ok">✓ Calendar coverage OK: in every day of the {P}-week cycle there is exactly one D and one N.</span>}
+        {errors.length === 0 && coverage.length === 0 && P > 0 && <span className="ok">✓ Cobertura correcta: cada día del ciclo de {P} semanas tiene exactamente un D y un N.</span>}
         {coverage.map((e) => <div className="err" key={e}>✗ {e}</div>)}
         {errors.map((e) => <div className="err" key={e}>✗ {e}</div>)}
       </div>
@@ -127,33 +127,33 @@ export function Editor({ p, onChange, isSeed }: { p: Proposal; onChange: (p: Pro
 
   return (
     <div>
-      {isSeed && <p className="warn">This is a seeded proposal. Your first edit saves a copy to your own proposals.</p>}
+      {isSeed && <p className="warn">Esta es una propuesta predeterminada. Al editarla se guardará una copia entre tus propuestas.</p>}
       <div className="card">
-        <h2>Proposal</h2>
-        <label className="field"><span>Name</span><input style={{ width: 320 }} value={p.name} onChange={(e) => set({ name: e.target.value })} /></label>
-        <label className="field"><span>Notes</span><textarea rows={2} style={{ width: 420 }} value={p.notes ?? ""} onChange={(e) => set({ notes: e.target.value })} /></label>
-        <label className="field"><span>Groups</span><input value={groups} onChange={(e) => set({ groups: e.target.value.toUpperCase().replace(/[^A-Z]/g, "") })} /><span className="muted" style={{ width: "auto" }}>e.g. ABCDE or ABCDEF</span></label>
-        <label className="field"><span>Start date (Monday)</span><input type="date" value={p.startDate ?? "2027-01-04"} onChange={(e) => set({ startDate: e.target.value })} /></label>
+        <h2>Propuesta</h2>
+        <label className="field"><span>Nombre</span><input style={{ width: 320 }} value={p.name} onChange={(e) => set({ name: e.target.value })} /></label>
+        <label className="field"><span>Notas</span><textarea rows={2} style={{ width: 420 }} value={p.notes ?? ""} onChange={(e) => set({ notes: e.target.value })} /></label>
+        <label className="field"><span>Grupos</span><input value={groups} onChange={(e) => set({ groups: e.target.value.toUpperCase().replace(/[^A-Z]/g, "") })} /><span className="muted" style={{ width: "auto" }}>por ejemplo, ABCDE o ABCDEF</span></label>
+        <label className="field"><span>Fecha de inicio (lunes)</span><input type="date" value={p.startDate ?? "2027-01-04"} onChange={(e) => set({ startDate: e.target.value })} /></label>
       </div>
 
       <div className="card">
-        <h2>Shift types</h2>
+        <h2>Tipos de turno</h2>
         {(["D", "N", "A"] as const).map((t) => (
           <div className="field" key={t}>
-            <span><span className={`pill c-${t}`}>{t}</span> {t === "D" ? "Day" : t === "N" ? "Night" : "Administrative"}</span>
-            start <input type="time" value={st(t).start} onChange={(e) => setType(t, { start: e.target.value })} />
-            counted hours <input type="number" step={0.5} value={st(t).hours} onChange={(e) => setType(t, { hours: +e.target.value })} />
-            {t === "A" && <>clock span <input type="number" step={0.5} value={st("A").span ?? 9} onChange={(e) => setType("A", { span: +e.target.value })} /></>}
+            <span><span className={`pill c-${t}`}>{t}</span> {t === "D" ? "Día" : t === "N" ? "Noche" : "Administrativo"}</span>
+            inicio <input type="time" value={st(t).start} onChange={(e) => setType(t, { start: e.target.value })} />
+            horas contadas <input type="number" step={0.5} value={st(t).hours} onChange={(e) => setType(t, { hours: +e.target.value })} />
+            {t === "A" && <>duración total <input type="number" step={0.5} value={st("A").span ?? 9} onChange={(e) => setType("A", { span: +e.target.value })} /></>}
           </div>
         ))}
-        <button onClick={() => set({ shiftTypes: undefined })}>Reset to the 12 h design</button>
-        <button style={{ marginLeft: 6 }} onClick={() => set({ shiftTypes: { D: { start: "08:00", hours: 8 }, N: { start: "16:00", hours: 16 } } })}>Use baseline 8 h / 16 h</button>
+        <button onClick={() => set({ shiftTypes: undefined })}>Restablecer turnos de 12 h</button>
+        <button style={{ marginLeft: 6 }} onClick={() => set({ shiftTypes: { D: { start: "08:00", hours: 8 }, N: { start: "16:00", hours: 16 } } })}>Usar turno actual de 8 h / 16 h</button>
       </div>
 
       <div className="card">
-        <h2>Rotation model</h2>
+        <h2>Modelo de rotación</h2>
         <div className="seg">
-          <button className={!p.line ? "on" : ""} onClick={() => p.line && set({ line: undefined, rows: p.line.weeks.map(expandWeek) })}>Weekly pattern (rows)</button>
+          <button className={!p.line ? "on" : ""} onClick={() => p.line && set({ line: undefined, rows: p.line.weeks.map(expandWeek) })}>Patrón semanal (filas)</button>
           <button className={p.line ? "on" : ""} onClick={() => !p.line && set({
             // rows become the weeks of the line; with a separate admin group, one "A" week is appended so that
             // each group takes its turn (spacing 1). Offsets default to the position in the admin order.
@@ -163,15 +163,15 @@ export function Editor({ p, onChange, isSeed }: { p: Proposal; onChange: (p: Pro
               offsets: !p.admin.enabled && p.rows.length ? Object.fromEntries(groups.split("").map((g, i) => [g, i])) : undefined,
             },
             rows: [],
-          })}>Line (P weeks, offsets)</button>
+          })}>Secuencia (P semanas y posiciones)</button>
         </div>
-        <p className="muted" style={{ marginTop: 6 }}>{p.line ? "One long sequence; coverage is checked on the generated calendar." : "One row per rotating group; every column of the rows needs exactly one D and one N."}</p>
+        <p className="muted" style={{ marginTop: 6 }}>{p.line ? "Una secuencia larga; la cobertura se comprueba en el calendario generado." : "Una fila por grupo rotativo; cada columna necesita exactamente un D y un N."}</p>
       </div>
 
       {p.line ? <LineCard p={p} set={set} coverage={v.coverage} errors={v.errors} /> : (
       <div className="card">
-        <h2>Pattern rows (Mon → Sun) — click a cell to cycle D / N / A / L</h2>
-        <p className="muted">Rotation slot s on calendar week w does row (w + s) mod R. L and O are recomputed from worked hours.</p>
+        <h2>Filas del patrón (lunes a domingo): pulsa una casilla para cambiar D / N / A / L</h2>
+        <p className="muted">La posición s en la semana w utiliza la fila (w + s) mod R. L y O se calculan de nuevo según las horas trabajadas.</p>
         <table className="grid">
           <thead><tr><th />{DAYS.map((d) => <th key={d}>{d}</th>)}<th /></tr></thead>
           <tbody>
@@ -181,7 +181,7 @@ export function Editor({ p, onChange, isSeed }: { p: Proposal; onChange: (p: Pro
                 {row.split("").map((ch, c) => (
                   <td key={c}><button className={`c-${ch}`} onClick={() => cell(r, c)}>{ch}</button></td>
                 ))}
-                <td><button className="danger" title="Remove row" onClick={() => set({ rows: p.rows.filter((_, i) => i !== r) })}>✕</button></td>
+                <td><button className="danger" title="Eliminar fila" onClick={() => set({ rows: p.rows.filter((_, i) => i !== r) })}>✕</button></td>
               </tr>
             ))}
             <tr>
@@ -195,33 +195,33 @@ export function Editor({ p, onChange, isSeed }: { p: Proposal; onChange: (p: Pro
             </tr>
           </tbody>
         </table>
-        <button style={{ marginTop: 6 }} onClick={() => set({ rows: [...p.rows, "LLLLLLL"] })}>+ Add row</button>
+        <button style={{ marginTop: 6 }} onClick={() => set({ rows: [...p.rows, "LLLLLLL"] })}>+ Añadir fila</button>
         <div style={{ marginTop: 8 }}>
-          {v.coverage.length === 0 && p.rows.length > 0 ? <span className="ok">✓ Week-offset coverage OK: every column has exactly one D and one N.</span> : v.coverage.map((e) => <div className="err" key={e}>✗ {e}</div>)}
+          {v.coverage.length === 0 && p.rows.length > 0 ? <span className="ok">✓ Cobertura correcta: cada columna tiene exactamente un D y un N.</span> : v.coverage.map((e) => <div className="err" key={e}>✗ {e}</div>)}
           {v.errors.map((e) => <div className="err" key={e}>✗ {e}</div>)}
         </div>
       </div>
       )}
 
       <div className="card">
-        <h2>Administrative group</h2>
-        <label className="field"><span>Admin group</span><label><input type="checkbox" checked={p.admin.enabled} onChange={(e) => setAdmin({ enabled: e.target.checked })} /> one group is out of the rotation on admin</label></label>
-        <label className="field"><span>Embedded admin</span><label><input type="checkbox" checked={!!p.admin.embedded} onChange={(e) => setAdmin({ embedded: e.target.checked })} /> all groups rotate; A codes live inside the rows</label></label>
+        <h2>Grupo administrativo</h2>
+        <label className="field"><span>Grupo administrativo</span><label><input type="checkbox" checked={p.admin.enabled} onChange={(e) => setAdmin({ enabled: e.target.checked })} /> un grupo sale de la rotación para cubrir administrativo</label></label>
+        <label className="field"><span>Administrativo integrado</span><label><input type="checkbox" checked={!!p.admin.embedded} onChange={(e) => setAdmin({ embedded: e.target.checked })} /> todos los grupos rotan; los códigos A están en las filas</label></label>
         {p.admin.enabled && !p.admin.embedded && !p.line && (
           <>
-            <label className="field"><span>Admin order</span><input value={p.admin.order ?? groups} onChange={(e) => setAdmin({ order: e.target.value.toUpperCase().replace(/[^A-Z]/g, "") })} /><span className="muted" style={{ width: "auto" }}>cyclic; F is appended at the end for 6 groups (assumption)</span></label>
-            <label className="field"><span>Initial admin</span>
+            <label className="field"><span>Orden administrativo</span><input value={p.admin.order ?? groups} onChange={(e) => setAdmin({ order: e.target.value.toUpperCase().replace(/[^A-Z]/g, "") })} /><span className="muted" style={{ width: "auto" }}>cíclico; para 6 grupos se añade F al final (suposición)</span></label>
+            <label className="field"><span>Administrativo inicial</span>
               <select value={p.initialAdmin ?? (p.admin.order ?? groups)[0]} onChange={(e) => set({ initialAdmin: e.target.value })}>
                 {groups.split("").map((g) => <option key={g}>{g}</option>)}
               </select>
             </label>
-            <label className="field"><span>Handover policy</span>
+            <label className="field"><span>Política de relevo</span>
               <select value={p.admin.handover ?? "skipMondayAfterNight"} onChange={(e) => setAdmin({ handover: e.target.value as HandoverPolicy })}>
-                <option value="skipMondayAfterNight">skipMondayAfterNight: after a Sunday night, admin starts Tuesday</option>
-                <option value="returningCoversSunday">returningCoversSunday: returning group works the outgoing Sunday shift</option>
+                <option value="skipMondayAfterNight">Después de una noche de domingo, administrativo empieza el martes</option>
+                <option value="returningCoversSunday">El grupo que regresa cubre el turno de domingo del saliente</option>
               </select>
             </label>
-            <div className="field"><span>Stint plan</span>
+            <div className="field"><span>Plan de períodos</span>
               <select value={stints.type} onChange={(e) => {
                 const t = e.target.value;
                 setAdmin({
@@ -232,22 +232,22 @@ export function Editor({ p, onChange, isSeed }: { p: Proposal; onChange: (p: Pro
                     : { type: t as "list" | "periodic", lengths: [4, 4] },
                 });
               }}>
-                <option value="fixed">fixed (first, then every k weeks)</option>
-                <option value="list">list (last length repeats)</option>
-                <option value="periodic">periodic (list repeats)</option>
-                <option value="monthly">calendar day of the month (e.g. the 1st)</option>
-                <option value="dates">list of calendar dates</option>
+                <option value="fixed">fijo (primer cambio y luego cada k semanas)</option>
+                <option value="list">lista (se repite la última duración)</option>
+                <option value="periodic">periódico (se repite la lista)</option>
+                <option value="monthly">día del mes (por ejemplo, el 1)</option>
+                <option value="dates">lista de fechas</option>
               </select>
               {stints.type === "fixed" ? (
                 <>
-                  first <input type="number" min={1} value={stints.first} onChange={(e) => setAdmin({ stints: { ...stints, first: Math.max(1, +e.target.value) } })} />
-                  every <input type="number" min={1} value={stints.length} onChange={(e) => setAdmin({ stints: { ...stints, length: Math.max(1, +e.target.value) } })} /> weeks
+                  primer cambio <input type="number" min={1} value={stints.first} onChange={(e) => setAdmin({ stints: { ...stints, first: Math.max(1, +e.target.value) } })} />
+                  cada <input type="number" min={1} value={stints.length} onChange={(e) => setAdmin({ stints: { ...stints, length: Math.max(1, +e.target.value) } })} /> semanas
                 </>
               ) : stints.type === "monthly" ? (
                 <>
-                  on day <input type="number" min={1} max={31} value={stints.day} onChange={(e) => setAdmin({ stints: { ...stints, day: Math.min(31, Math.max(1, +e.target.value || 1)) } })} />
-                  every <input type="number" min={1} value={stints.everyMonths ?? 1} onChange={(e) => setAdmin({ stints: { ...stints, everyMonths: Math.max(1, +e.target.value || 1) } })} /> month(s)
-                  from <input type="date" value={stints.first ?? ""} onChange={(e) => setAdmin({ stints: { ...stints, first: e.target.value || undefined } })} />
+                  el día <input type="number" min={1} max={31} value={stints.day} onChange={(e) => setAdmin({ stints: { ...stints, day: Math.min(31, Math.max(1, +e.target.value || 1)) } })} />
+                  cada <input type="number" min={1} value={stints.everyMonths ?? 1} onChange={(e) => setAdmin({ stints: { ...stints, everyMonths: Math.max(1, +e.target.value || 1) } })} /> mes(es)
+                  desde <input type="date" value={stints.first ?? ""} onChange={(e) => setAdmin({ stints: { ...stints, first: e.target.value || undefined } })} />
                 </>
               ) : stints.type === "dates" ? (
                 <textarea rows={3} style={{ width: 240 }} placeholder="2027-02-01, 2027-03-01 …" value={stints.dates.join(", ")}
@@ -257,7 +257,7 @@ export function Editor({ p, onChange, isSeed }: { p: Proposal; onChange: (p: Pro
               )}
             </div>
             {(stints.type === "monthly" || stints.type === "dates") && (
-              <p className="muted">Changeovers fall on calendar dates, so they can land mid-week. After a night, the incoming admin group starts the next day (see the handover report).</p>
+              <p className="muted">Los cambios ocurren en fechas concretas y pueden caer entre semana. Después de una noche, el grupo administrativo entrante comienza al día siguiente (ver informe de relevos).</p>
             )}
           </>
         )}

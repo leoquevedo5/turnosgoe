@@ -35,7 +35,7 @@ describe("consecutive work days", () => {
     const v = bad.violations.filter((x) => x.rule === "workRun");
     expect(v).toHaveLength(6);
     expect(v[0]).toMatchObject({ severity: "error", group: "A", date: "2027-01-04" });
-    expect(v[0].detail).toContain("5 consecutive work days (limit 4)");
+    expect(v[0].detail).toContain("5 días consecutivos de trabajo (límite 4)");
     expect(bad.errorCounts.workRun).toBe(6);
   });
 });
@@ -67,7 +67,7 @@ describe("consecutive weeks without a free weekend day", () => {
     const bad = runChecks(s, "2027-01-04", "2027-02-14", { ...DEFAULT_RULES, maxWeeksWithoutFreeWeekendDay: 3 });
     const v = bad.violations.filter((x) => x.rule === "weekendRun");
     expect(v).toHaveLength(1);
-    expect(v[0].detail).toContain("6 consecutive weeks");
+    expect(v[0].detail).toContain("6 semanas consecutivas");
   });
 });
 

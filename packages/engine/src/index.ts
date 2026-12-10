@@ -14,3 +14,4 @@ export * from "./swaps";
 export * from "./optimise";
 export * from "./patterns";
 export * from "./proposals-json";
+export * from "./proposal-structure";

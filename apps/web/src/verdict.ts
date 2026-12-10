@@ -29,7 +29,7 @@ export interface Verdict {
 }
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
-const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const plural = (n: number, w: string) => `${n} ${n === 1 ? w : ({ "grupo-semana": "grupos-semana", "descanso corto permitido": "descansos cortos permitidos", "día hábil": "días hábiles", "día": "días", "vez": "veces" } as Record<string, string>)[w] ?? `${w}s`}`;
 const avg = (v: number[]) => v.reduce((a, b) => a + b, 0) / (v.length || 1);
 
 export function buildVerdict(a: Analysis, rules: RulesConfig): Verdict {
@@ -44,12 +44,12 @@ export function buildVerdict(a: Analysis, rules: RulesConfig): Verdict {
   const hrs = e.weeklyHours ?? 0;
   tiles.push({
     id: "hours",
-    title: `Weekly hours (cap ${rules.weeklyCap} h)`,
+    title: `Horas semanales (límite ${rules.weeklyCap} h)`,
     value: `${c.maxWeekHours} h`,
-    detail: hrs ? `${plural(hrs, "group-week")} go over the cap. Peak week: ${c.maxWeekHours} h.` : `No group works more than ${rules.weeklyCap} h in any Mon–Sun week.`,
+    detail: hrs ? `${plural(hrs, "grupo-semana")} supera${hrs === 1 ? "" : "n"} el límite. Semana máxima: ${c.maxWeekHours} h.` : `Ningún grupo supera ${rules.weeklyCap} h en una semana de lunes a domingo.`,
     status: hrs ? "fail" : "pass",
     tab: "checks",
-    tabLabel: "See the weeks",
+    tabLabel: "Ver semanas",
   });
 
   // ---- free days ----
@@ -58,16 +58,16 @@ export function buildVerdict(a: Analysis, rules: RulesConfig): Verdict {
   const pair = avg(g.map((x) => x.consecutivePairShare));
   tiles.push({
     id: "free",
-    title: `Free days (min ${rules.minFreeDays} a week)`,
+    title: `Días libres (mín. ${rules.minFreeDays} por semana)`,
     value: `${minFree} min`,
     detail: fd
-      ? `${plural(fd, "group-week")} have fewer than ${rules.minFreeDays} free days.`
+      ? `${plural(fd, "grupo-semana")} tiene${fd === 1 ? "" : "n"} menos de ${rules.minFreeDays} días libres.`
       : pair < 1
-        ? `Always at least ${rules.minFreeDays}, but only ${pct(pair)} of weeks have two in a row.`
-        : `Always at least ${rules.minFreeDays}, and always two in a row.`,
+        ? `Siempre hay al menos ${rules.minFreeDays}, pero solo el ${pct(pair)} de las semanas tiene dos seguidos.`
+        : `Siempre hay al menos ${rules.minFreeDays}, incluidos dos seguidos.`,
     status: fd ? "fail" : pair < 1 ? "warn" : "pass",
     tab: "checks",
-    tabLabel: "See the weeks",
+    tabLabel: "Ver semanas",
   });
 
   // ---- rest ----
@@ -75,34 +75,34 @@ export function buildVerdict(a: Analysis, rules: RulesConfig): Verdict {
   const shortN = Object.values(c.shortRests).reduce((x, y) => x + y, 0);
   tiles.push({
     id: "rest",
-    title: "Rest between shifts",
-    value: restErr ? `${restErr} breaches` : "OK",
+    title: "Descanso entre turnos",
+    value: restErr ? `${restErr} incumplimientos` : "Cumple",
     detail: restErr
-      ? "Some shifts start too soon after the previous one (24 h are needed after a night)."
+      ? "Algunos turnos empiezan demasiado pronto después del anterior (se requieren 24 h después de una noche)."
       : shortN
-        ? `Every night is followed by 24 h of rest. ${plural(shortN, "allowed short rest")} used.`
-        : "Every night is followed by at least 24 h of rest; no short rests were needed.",
+        ? `Cada noche va seguida de 24 h de descanso. Se usaron ${plural(shortN, "descanso corto permitido")}.`
+        : "Cada noche va seguida de al menos 24 h de descanso; no se necesitaron descansos cortos.",
     status: restErr ? "fail" : "pass",
     tab: "checks",
-    tabLabel: "Details",
+    tabLabel: "Detalles",
   });
 
   // ---- coverage ----
   const cov = (e.coverage ?? 0) + (e.adminCoverage ?? 0);
   tiles.push({
     id: "coverage",
-    title: "24/7 coverage",
-    value: cov ? `${cov} gaps` : "Full",
+    title: "Cobertura continua",
+    value: cov ? `${cov} faltantes` : "Completa",
     detail: cov
       ? e.adminCoverage && !e.coverage
-        ? `Always one day and one night crew, but admin is missing on ${plural(e.adminCoverage, "weekday")}.`
-        : `${plural(cov, "day")} without exactly one day and one night crew.`
+        ? `Siempre hay un grupo diurno y uno nocturno, pero falta administración en ${plural(e.adminCoverage, "día hábil")}.`
+        : `${plural(cov, "día")} sin exactamente un grupo diurno y uno nocturno.`
       : a.schedule.meta.adminEnabled
-        ? "One day crew, one night crew and an admin group every weekday."
-        : "Exactly one day crew and one night crew every day.",
+        ? "Un grupo diurno y uno nocturno cada día, y un grupo administrativo cada día hábil."
+        : "Exactamente un grupo diurno y uno nocturno cada día.",
     status: cov ? "fail" : "pass",
     tab: "checks",
-    tabLabel: "Details",
+    tabLabel: "Detalles",
   });
 
   // ---- holidays ----
@@ -111,15 +111,15 @@ export function buildVerdict(a: Analysis, rules: RulesConfig): Verdict {
   const top = f.streaks[0];
   tiles.push({
     id: "holidays",
-    title: "Holiday fairness",
-    value: f.years.length > 1 ? `${ms}-yr streak` : "n/a",
+    title: "Reparto de festivos",
+    value: f.years.length > 1 ? `Racha de ${ms} años` : "n/d",
     detail:
       f.years.length < 2
-        ? "Widen the interval to several years to judge holiday fairness."
-        : `${f.repeats} times a group works the same shift on the same holiday as last year${top ? `; longest run: group ${top.group} on ${top.name}, ${top.fromYear}–${top.toYear}` : ""}.${f.both2431 ? ` The same group works the night of both 24 and 31 Dec ${plural(f.both2431, "time")} (${f.both2431List.slice(0, 3).map((x) => `${x.group} in ${x.year}`).join(", ")}${f.both2431 > 3 ? ", …" : ""}).` : ""}`,
+        ? "Amplía el intervalo a varios años para evaluar el reparto de festivos."
+        : `${f.repeats} veces un grupo trabaja el mismo turno en el mismo festivo que el año anterior${top ? `; racha más larga: grupo ${top.group} en ${top.name}, ${top.fromYear}–${top.toYear}` : ""}.${f.both2431 ? ` Un mismo grupo trabaja las noches del 24 y 31 de diciembre ${plural(f.both2431, "vez")} (${f.both2431List.slice(0, 3).map((x) => `${x.group} en ${x.year}`).join(", ")}${f.both2431 > 3 ? ", …" : ""}).` : ""}`,
     status: f.years.length < 2 ? "info" : holStatus,
     tab: "holidays",
-    tabLabel: "Holiday map",
+    tabLabel: "Mapa de festivos",
   });
 
   // ---- balance ----
@@ -128,24 +128,24 @@ export function buildVerdict(a: Analysis, rules: RulesConfig): Verdict {
   const rel = spread / (avg(dn) || 1);
   tiles.push({
     id: "balance",
-    title: "Day / night balance",
-    value: spread === 0 ? "Equal" : `${spread} apart`,
-    detail: `Every group gets ${Math.min(...g.map((x) => x.D))}–${Math.max(...g.map((x) => x.D))} day and ${Math.min(...g.map((x) => x.N))}–${Math.max(...g.map((x) => x.N))} night shifts.`,
+    title: "Equilibrio día / noche",
+    value: spread === 0 ? "Igual" : `${spread} de diferencia`,
+    detail: `Cada grupo tiene entre ${Math.min(...g.map((x) => x.D))} y ${Math.max(...g.map((x) => x.D))} turnos diurnos y entre ${Math.min(...g.map((x) => x.N))} y ${Math.max(...g.map((x) => x.N))} nocturnos.`,
     status: rel <= 0.02 ? "pass" : rel <= 0.05 ? "warn" : "fail",
     tab: "compare",
-    tabLabel: "Per group",
+    tabLabel: "Por grupo",
   });
 
   // ---- weekends ----
   const wk = avg(g.map((x) => x.weekendOffShare));
   tiles.push({
     id: "weekends",
-    title: "Full weekends off",
+    title: "Fines de semana completos libres",
     value: pct(wk),
-    detail: `On average a group has Saturday and Sunday both free in ${pct(wk)} of weeks.`,
+    detail: `En promedio, un grupo tiene libre sábado y domingo en el ${pct(wk)} de las semanas.`,
     status: "info",
     tab: "compare",
-    tabLabel: "Per group",
+    tabLabel: "Por grupo",
   });
 
   // ---- longest stretches of work ----
@@ -157,15 +157,15 @@ export function buildVerdict(a: Analysis, rules: RulesConfig): Verdict {
   const weErr = e.weekendRun ?? 0;
   tiles.push({
     id: "stretches",
-    title: "Longest stretches without rest",
-    value: `${wr.days} work days`,
+    title: "Períodos más largos sin descanso",
+    value: `${wr.days} días de trabajo`,
     detail:
-      `Most consecutive work days${wr.group ? ` (group ${wr.group}, from ${wr.from})` : ""}${maxWork !== null ? `, limit ${maxWork}` : ""}. ` +
-      `Most weeks in a row with no free Saturday or Sunday: ${we.weeks}${maxWe !== null ? ` (limit ${maxWe})` : ""}.` +
-      (maxWork === null && maxWe === null ? " Set limits under “Rules and thresholds” to have them checked." : ""),
+      `Máximo de días de trabajo consecutivos${wr.group ? ` (grupo ${wr.group}, desde ${wr.from})` : ""}${maxWork !== null ? `, límite ${maxWork}` : ""}. ` +
+      `Máximo de semanas seguidas sin sábado ni domingo libre: ${we.weeks}${maxWe !== null ? ` (límite ${maxWe})` : ""}.` +
+      (maxWork === null && maxWe === null ? " Configura límites en «Reglas y umbrales» para verificarlos." : ""),
     status: workErr || weErr ? "fail" : "info",
     tab: "checks",
-    tabLabel: "Details",
+    tabLabel: "Detalles",
   });
 
   // ---- breaks, heavy stretches ----
@@ -176,12 +176,12 @@ export function buildVerdict(a: Analysis, rules: RulesConfig): Verdict {
   const r2 = (r: number[]) => (r[0] === r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`);
   tiles.push({
     id: "breaks",
-    title: "Longest break and heaviest stretch",
-    value: `${r2(lr)} days off`,
-    detail: `Longest free run per group. Breaks of 4+ days: ${r2(b4)}; of 7+ days: ${r2(b7)}. Longest run of 36 h+ weeks: ${dense} ${dense === 1 ? "week" : "weeks"} in a row.`,
+    title: "Descanso más largo y período más cargado",
+    value: `${r2(lr)} días libres`,
+    detail: `Mayor racha libre por grupo. Descansos de 4 o más días: ${r2(b4)}; de 7 o más: ${r2(b7)}. Racha máxima de semanas de 36 h o más: ${dense} ${dense === 1 ? "semana" : "semanas"} seguidas.`,
     status: "info",
     tab: "compare",
-    tabLabel: "Per group",
+    tabLabel: "Por grupo",
   });
 
   // ---- equality per cycle ----
@@ -189,14 +189,14 @@ export function buildVerdict(a: Analysis, rules: RulesConfig): Verdict {
   if (cy && cy.cycles.length) {
     tiles.push({
       id: "cycles",
-      title: `Equality per ${cy.weeks}-week cycle`,
-      value: cy.allEqual ? "Identical" : `${cy.equalCount} of ${cy.cycles.length} equal`,
+      title: `Igualdad por ciclo de ${cy.weeks} semanas`,
+      value: cy.allEqual ? "Idénticos" : `${cy.equalCount} de ${cy.cycles.length} iguales`,
       detail: cy.allEqual
-        ? `In each of the ${cy.cycles.length} full cycles every group gets exactly the same day, night and admin shifts and hours.`
-        : `Groups differ in ${cy.cycles.length - cy.equalCount} of ${cy.cycles.length} full cycles; the gap evens out only over several cycles.`,
+        ? `En cada uno de los ${cy.cycles.length} ciclos completos, todos los grupos tienen exactamente los mismos turnos y horas.`
+        : `Los grupos difieren en ${cy.cycles.length - cy.equalCount} de ${cy.cycles.length} ciclos completos; la diferencia se compensa solo después de varios ciclos.`,
       status: cy.allEqual ? "pass" : "info",
       tab: "compare",
-      tabLabel: "Per group",
+      tabLabel: "Por grupo",
     });
   }
 
@@ -207,12 +207,12 @@ export function buildVerdict(a: Analysis, rules: RulesConfig): Verdict {
       const ap = payApproaches(mo);
       tiles.push({
         id: "pay",
-        title: "Extra pay (default legal reading)",
+        title: "Pago adicional (interpretación legal predeterminada)",
         value: pct(ap.approaches[0].avg),
-        detail: `Averaged over everyone and every month, overtime and night premiums add about ${pct(ap.approaches[0].avg)} to base salary. Peak month: ${pct(ap.approaches[1].max)}.`,
+        detail: `En promedio para todos los grupos y meses, las horas extra y los recargos nocturnos suman aproximadamente ${pct(ap.approaches[0].avg)} al salario base. Mes máximo: ${pct(ap.approaches[1].max)}.`,
         status: "info",
         tab: "pay",
-        tabLabel: "Pay detail",
+        tabLabel: "Detalle de pago",
       });
     }
   } catch {
@@ -220,42 +220,42 @@ export function buildVerdict(a: Analysis, rules: RulesConfig): Verdict {
   }
 
   // ---- headline ----
-  const hard = [hrs && "weekly hours", fd && "free days", restErr && "rest", cov && "coverage", workErr && "consecutive work days", weErr && "weekends"].filter(Boolean) as string[];
+  const hard = [hrs && "horas semanales", fd && "días libres", restErr && "descanso", cov && "cobertura", workErr && "días de trabajo consecutivos", weErr && "fines de semana"].filter(Boolean) as string[];
   const status: Status = hard.length ? "fail" : tiles.some((t) => t.status === "warn") ? "warn" : "pass";
   const headline = hard.length
-    ? `Does not meet the rules: ${hard.join(", ")}`
+    ? `No cumple las reglas: ${hard.join(", ")}`
     : status === "warn"
-      ? "Meets every labour rule, with fairness caveats"
-      : "Meets every labour rule";
+      ? "Cumple las reglas evaluadas, con observaciones sobre el reparto"
+      : "Cumple todas las reglas evaluadas";
   const sub = hard.length
-    ? `${plural(c.errors, "violation")} across ${plural(weeksN, "complete week")}. The tiles below show which rules fail and by how much.`
-    : `Checked ${plural(weeksN, "complete week")} for ${a.schedule.groups.length} groups from ${a.from} to ${a.to}: no group exceeds ${rules.weeklyCap} h, every week has at least ${rules.minFreeDays} free days, and rest rules hold.`;
+    ? `${c.errors} incumplimientos en ${weeksN} semanas completas. Las tarjetas muestran qué reglas fallan y por cuánto.`
+    : `Se revisaron ${weeksN} semanas completas para ${a.schedule.groups.length} grupos, del ${a.from} al ${a.to}: ningún grupo supera ${rules.weeklyCap} h, todas las semanas tienen al menos ${rules.minFreeDays} días libres y se cumplen las reglas de descanso.`;
 
   const good: string[] = [];
   const bad: { text: string; level: "fail" | "warn" }[] = [];
-  if (!hrs) good.push(`Hours stay within ${rules.weeklyCap} h every week (peak rolling 7 days: ${c.maxRolling7Hours} h).`);
-  else bad.push({ level: "fail", text: `${plural(hrs, "group-week")} exceed ${rules.weeklyCap} h (peak ${c.maxWeekHours} h).` });
-  if (!fd) good.push(`Everyone gets at least ${rules.minFreeDays} free days every week${pair === 1 ? ", always together" : ""}.`);
-  else bad.push({ level: "fail", text: `${plural(fd, "group-week")} fall below ${rules.minFreeDays} free days.` });
-  if (wk >= 0.4) good.push(`Plenty of weekends: ${pct(wk)} of weeks have Saturday and Sunday free.`);
-  if (ms >= 3 && f.years.length > 1) bad.push({ level: "warn", text: `The same group can work the same shift on the same holiday ${ms} years running.` });
-  if (f.years.length > 1 && f.both2431 > 0) bad.push({ level: "warn", text: `The same group works the NIGHT of both 24 and 31 Dec in ${plural(f.both2431, "year")}: ${f.both2431List.map((x) => `${x.group} ${x.year}`).join(", ")}.` });
-  if (f.years.length > 1 && ms <= 2 && f.both2431 === 0) good.push("No group repeats the same holiday shift more than two years in a row.");
-  if (restErr) bad.push({ level: "fail", text: "Some shifts start before the required rest (24 h after a night)." });
-  if (workErr) bad.push({ level: "fail", text: `${plural(workErr, "run")} of more than ${maxWork} consecutive work days (longest ${wr.days}).` });
-  else if (maxWork !== null) good.push(`No group works more than ${maxWork} days in a row (longest ${wr.days}).`);
-  if (weErr) bad.push({ level: "fail", text: `${plural(weErr, "run")} of more than ${maxWe} weeks without a free Saturday or Sunday (longest ${we.weeks}).` });
-  else if (maxWe !== null) good.push(`No group goes more than ${maxWe} weeks without a free Saturday or Sunday (longest ${we.weeks}).`);
-  if (cov) bad.push({ level: "fail", text: `Coverage gaps on ${plural(cov, "day")}.` });
+  if (!hrs) good.push(`Las horas se mantienen dentro de ${rules.weeklyCap} h cada semana (máximo en 7 días móviles: ${c.maxRolling7Hours} h).`);
+  else bad.push({ level: "fail", text: `${hrs} grupos-semana superan ${rules.weeklyCap} h (máximo ${c.maxWeekHours} h).` });
+  if (!fd) good.push(`Todos tienen al menos ${rules.minFreeDays} días libres cada semana${pair === 1 ? ", siempre consecutivos" : ""}.`);
+  else bad.push({ level: "fail", text: `${fd} grupos-semana tienen menos de ${rules.minFreeDays} días libres.` });
+  if (wk >= 0.4) good.push(`Buenos descansos de fin de semana: el ${pct(wk)} de las semanas tiene sábado y domingo libres.`);
+  if (ms >= 3 && f.years.length > 1) bad.push({ level: "warn", text: `Un mismo grupo puede trabajar el mismo turno en el mismo festivo ${ms} años seguidos.` });
+  if (f.years.length > 1 && f.both2431 > 0) bad.push({ level: "warn", text: `Un mismo grupo trabaja las NOCHES del 24 y 31 de diciembre en ${f.both2431} casos: ${f.both2431List.map((x) => `${x.group} ${x.year}`).join(", ")}.` });
+  if (f.years.length > 1 && ms <= 2 && f.both2431 === 0) good.push("Ningún grupo repite el mismo turno en un festivo más de dos años seguidos.");
+  if (restErr) bad.push({ level: "fail", text: "Algunos turnos empiezan antes del descanso requerido (24 h después de una noche)." });
+  if (workErr) bad.push({ level: "fail", text: `${workErr} rachas de más de ${maxWork} días de trabajo consecutivos (máximo ${wr.days}).` });
+  else if (maxWork !== null) good.push(`Ningún grupo trabaja más de ${maxWork} días seguidos (máximo ${wr.days}).`);
+  if (weErr) bad.push({ level: "fail", text: `${weErr} rachas de más de ${maxWe} semanas sin sábado ni domingo libre (máximo ${we.weeks}).` });
+  else if (maxWe !== null) good.push(`Ningún grupo pasa más de ${maxWe} semanas sin sábado ni domingo libre (máximo ${we.weeks}).`);
+  if (cov) bad.push({ level: "fail", text: `Hay ${cov} faltantes de cobertura.` });
   if (a.schedule.meta.handovers.length) {
     const sk = m.handovers.mondaySkipped;
-    if (sk) bad.push({ level: "warn", text: `${sk} of ${m.handovers.total} admin handovers start on Tuesday because the group comes off a Sunday night.` });
+    if (sk) bad.push({ level: "warn", text: `${sk} de ${m.handovers.total} relevos administrativos comienzan el martes porque el grupo sale de una noche de domingo.` });
   }
 
   const caveats: string[] = [];
-  if (c.partialWeeks.length) caveats.push("Partial weeks at the edges of the interval are shown but not judged for hours or free days.");
-  if (shortN) caveats.push(`${plural(shortN, "allowed short rest")} (for example day → admin after 12 h) are counted, not treated as violations.`);
-  caveats.push("The 40 h cap is per calendar week (Mon–Sun) by clock hours; admin counts 8 h. Pay readings must be confirmed with a labour lawyer.");
+  if (c.partialWeeks.length) caveats.push("Las semanas parciales de los extremos se muestran, pero no se evalúan sus horas ni días libres.");
+  if (shortN) caveats.push(`Se contabilizan ${shortN} descansos cortos permitidos (por ejemplo, día → administración después de 12 h); no se consideran incumplimientos.`);
+  caveats.push("El límite de 40 h corresponde a la semana natural, de lunes a domingo; administración cuenta como 8 h. Las interpretaciones de pago deben confirmarse con un abogado laboralista.");
 
   return { status, headline, sub, tiles, good, bad, caveats };
 }

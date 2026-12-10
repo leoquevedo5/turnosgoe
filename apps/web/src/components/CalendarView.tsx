@@ -57,22 +57,22 @@ export function CalendarView({ s, from, to, focus }: { s: Schedule; from: string
       <div className="bar">
         <button disabled={page === 0} onClick={() => setPage(page - 1)}>◀</button>
         <span>
-          Weeks {page * PAGE + 1}–{Math.min(weeks.length, (page + 1) * PAGE)} of {weeks.length}
+          Semanas {page * PAGE + 1}–{Math.min(weeks.length, (page + 1) * PAGE)} de {weeks.length}
         </span>
         <button disabled={page >= pages - 1} onClick={() => setPage(page + 1)}>▶</button>
         <label>
-          Page <input type="number" min={1} max={pages} value={page + 1} onChange={(e) => setPage(Math.min(pages, Math.max(1, +e.target.value || 1)) - 1)} />
+          Página <input type="number" min={1} max={pages} value={page + 1} onChange={(e) => setPage(Math.min(pages, Math.max(1, +e.target.value || 1)) - 1)} />
         </label>
         <span style={{ flex: 1 }} />
         <label>
-          View
+          Vista
           <select value={mode} onChange={(e) => setMode(e.target.value as "hours" | "groups")}>
-            <option value="hours">Schedule (HORARIO DEL PERSONAL DE OPERACIÓN)</option>
-            <option value="groups">Per group (D/N/A/L/O)</option>
+            <option value="hours">Horario del personal de operación</option>
+            <option value="groups">Por grupo (D/N/A/L/O)</option>
           </select>
         </label>
       </div>
-      <div className="legend" aria-label="Group colours">Groups: {s.groups.map((g) => <GroupChip key={g} groups={s.groups} g={g} />)}</div>
+      <div className="legend" aria-label="Colores de los grupos">Grupos: {s.groups.map((g) => <GroupChip key={g} groups={s.groups} g={g} />)}</div>
       {shown.map((m) => {
         const notes: string[] = [];
         for (let i = 0; i < 7; i++) for (const n of holidays.get(m + i) ?? []) notes.push(n);
@@ -131,7 +131,7 @@ export function CalendarView({ s, from, to, focus }: { s: Schedule; from: string
         );
       })}
       <div className="muted">
-        D = {fmtHHMM(hhmm(s.shiftTypes.D.start))}, {s.shiftTypes.D.hours} h · N = {s.shiftTypes.N.start}, {s.shiftTypes.N.hours} h · A = {s.shiftTypes.A.start}, {s.shiftTypes.A.hours} h counted · O = off a night · L = free
+        D = {fmtHHMM(hhmm(s.shiftTypes.D.start))}, {s.shiftTypes.D.hours} h · N = {s.shiftTypes.N.start}, {s.shiftTypes.N.hours} h · A = {s.shiftTypes.A.start}, {s.shiftTypes.A.hours} h contadas · O = salida de noche · L = libre
       </div>
     </div>
   );
