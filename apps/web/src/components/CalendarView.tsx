@@ -9,8 +9,10 @@ function label(start: string, hours: number) {
   return `${hhmm(start) / 60}-${(hhmm(start) / 60 + hours) % 24}`;
 }
 
-export function CalendarView({ s, from, to, focus }: { s: Schedule; from: string; to: string; focus: string | null }) {
+export function CalendarView({ s, from, to, focus, onRelabel, disabled }: { s: Schedule; from: string; to: string; focus: string | null; onRelabel: (source: string, target: string) => void; disabled: boolean }) {
   const [mode, setMode] = useState<"hours" | "groups">("hours");
+  const [source, setSource] = useState(s.groups[0]);
+  const [target, setTarget] = useState(s.groups[0]);
   const [page, setPage] = useState(0);
   const first = mondayOf(Math.max(dayNum(from), s.startDay));
   const last = Math.min(dayNum(to), s.endDay);
@@ -73,6 +75,16 @@ export function CalendarView({ s, from, to, focus }: { s: Schedule; from: string
         </label>
       </div>
       <div className="legend" aria-label="Colores de los grupos">Grupos: {s.groups.map((g) => <GroupChip key={g} groups={s.groups} g={g} />)}</div>
+      <details className="card">
+        <summary>Ajustar letras de los grupos</summary>
+        <p className="muted">Si una letra del calendario corresponde a otro grupo real, cambia su letra. Las demás letras se desplazan en el mismo orden; los turnos y cambios de cada grupo se mantienen juntos.</p>
+        <div className="bar">
+          <label>Grupo actual <select value={source} onChange={(e) => setSource(e.target.value)}>{s.groups.map((g) => <option key={g} value={g}>{g}</option>)}</select></label>
+          <label>Debe ser <select value={target} onChange={(e) => setTarget(e.target.value)}>{s.groups.map((g) => <option key={g} value={g}>{g}</option>)}</select></label>
+          <button disabled={disabled || source === target} onClick={() => onRelabel(source, target)}>Guardar letras</button>
+        </div>
+        {disabled && <p className="muted">Guarda o descarta el borrador del editor antes de cambiar las letras.</p>}
+      </details>
       {shown.map((m) => {
         const notes: string[] = [];
         for (let i = 0; i < 7; i++) for (const n of holidays.get(m + i) ?? []) notes.push(n);

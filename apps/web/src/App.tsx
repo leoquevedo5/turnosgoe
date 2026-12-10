@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api, useSharedProposals } from "./shared";
 import { ScheduleBuilder } from "./components/ScheduleBuilder";
 import { ImportGuide } from "./components/ImportGuide";
-import { DEFAULT_RULES, SEEDS, dayNum, isoOf, validateProposalStructure, type Proposal, type RulesConfig } from "@rotation/engine";
+import { DEFAULT_RULES, SEEDS, dayNum, isoOf, rotateGroupLabels, validateProposalStructure, type Proposal, type RulesConfig } from "@rotation/engine";
 import { exportProposalXlsx, importSchedule } from "@rotation/excel";
 import { analyse } from "./analysis";
 import { download } from "./download";
@@ -97,6 +97,7 @@ function SharedApp({ onLogout }: { onLogout: () => void }) {
   const [message, setMessage] = useState<string | null>(null);
   const [builder, setBuilder] = useState<{ proposal: Proposal; isNew: boolean } | null>(null);
   const [showImportHelp, setShowImportHelp] = useState(false);
+  const [jsonImport, setJsonImport] = useState<{ proposals: Proposal[]; selected: number[] } | null>(null);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, Proposal>>({});
   useEffect(() => {
@@ -157,7 +158,7 @@ function SharedApp({ onLogout }: { onLogout: () => void }) {
     flashTimer.current = window.setTimeout(() => setMessage(null), 6000);
   };
   useEffect(() => () => window.clearTimeout(flashTimer.current), []);
-  const addUsers = (proposals: Proposal[]) => {
+  const addUsers = (proposals: Proposal[], preserveImportedPins = false) => {
     try {
       if (!proposals.length || proposals.length > 100) throw new Error("Importa entre 1 y 100 horarios a la vez.");
       const taken = new Set(all.map((x) => x.id));
@@ -171,6 +172,10 @@ function SharedApp({ onLogout }: { onLogout: () => void }) {
       });
       if (new TextEncoder().encode(JSON.stringify({ proposals: next })).length > 2 * 1024 * 1024) throw new Error("El lote supera el límite de 2 MB; divídelo en archivos más pequeños.");
       shared.add(next);
+      if (preserveImportedPins) setPinned((previous) => {
+        const existingPins = new Set(previous);
+        return [...previous, ...next.filter((_, i) => existingPins.has(proposals[i].id)).map((p) => p.id)];
+      });
       setSelected(next[0].id);
       return next;
     } catch (e) { flash(`No se pudo guardar: ${(e as Error).message}`); return []; }
@@ -267,13 +272,16 @@ function SharedApp({ onLogout }: { onLogout: () => void }) {
             if (!isProposalArray(data) || !Array.isArray(data)) throw new Error("Los datos locales no tienen el formato esperado.");
             if (!data.length) { flash("No hay horarios locales para importar."); return; }
             const valid = parseProposalsJson(JSON.stringify(data));
-            if (addUsers(valid).length) flash(`Se añadieron ${valid.length} horarios locales a la cola de guardado.`);
+            if (addUsers(valid, true).length) flash(`Se añadieron ${valid.length} horarios locales a la cola de guardado.`);
           } catch (e) { flash(`No se pudieron importar los horarios locales: ${(e as Error).message}`); }
         }}
         onImportJson={async (f) => {
           try {
             const ps = parseProposalsJson(await f.text());
-            if (addUsers(ps).length) flash(`Se añadieron ${ps.length} horarios a la cola de guardado.`);
+            if (ps.length > 1) {
+              setJsonImport({ proposals: ps, selected: ps.map((_, i) => i) });
+              setLibraryOpen(false);
+            } else if (addUsers(ps, true).length) flash(`Se añadieron ${ps.length} horarios a la cola de guardado.`);
           } catch (e) { flash(`No se pudo importar: ${(e as Error).message}`); }
         }}
         onImportXlsx={async (f) => {
@@ -294,6 +302,27 @@ function SharedApp({ onLogout }: { onLogout: () => void }) {
         {shared.error && <div className="card warn-box" role="alert">{shared.error} {shared.pending > 0 && "Exporta todos los horarios antes de cerrar esta página para conservar los cambios pendientes."} <button onClick={() => { void (shared.pending ? shared.retry() : shared.refresh()); }}>Reintentar</button></div>}
         {shared.loading && <p role="status">Cargando horarios compartidos…</p>}
         {showImportHelp && <div className="card"><button onClick={() => setShowImportHelp(false)}>Cerrar guía</button><ImportGuide /></div>}
+        {jsonImport && <section className="card import-selection" aria-labelledby="import-selection-title">
+          <h2 id="import-selection-title">Selecciona los horarios para importar</h2>
+          <p className="muted">Seleccionados: {jsonImport.selected.length} de {jsonImport.proposals.length}</p>
+          <div className="import-selection-actions">
+            <button onClick={() => setJsonImport({ ...jsonImport, selected: jsonImport.proposals.map((_, i) => i) })}>Seleccionar todos</button>
+            <button onClick={() => setJsonImport({ ...jsonImport, selected: [] })}>Deseleccionar todos</button>
+          </div>
+          <div className="import-selection-list">
+            {jsonImport.proposals.map((p, i) => <label key={i}>
+              <input type="checkbox" checked={jsonImport.selected.includes(i)} onChange={(e) => setJsonImport({ ...jsonImport, selected: e.target.checked ? [...jsonImport.selected, i] : jsonImport.selected.filter((n) => n !== i) })} />
+              <span>{p.name} <span className="muted small">({p.id})</span></span>
+            </label>)}
+          </div>
+          <div className="import-selection-actions">
+            <button className="primary" disabled={!jsonImport.selected.length} onClick={() => {
+              const chosen = jsonImport.proposals.filter((_, i) => jsonImport.selected.includes(i));
+              if (addUsers(chosen, true).length) { setJsonImport(null); flash(`Se añadieron ${chosen.length} horarios a la cola de guardado.`); }
+            }}>Importar seleccionados</button>
+            <button onClick={() => setJsonImport(null)}>Cancelar</button>
+          </div>
+        </section>}
         {builder && <ScheduleBuilder proposal={builder.proposal} onCancel={() => setBuilder(null)} onSave={(p) => { const isExistingUser = users.some((item) => item.id === p.id); const saved = builder.isNew ? !!addUser(p) : update(p); if (saved) { if (isExistingUser && !builder.isNew) setSelected(p.id); setBuilder(null); setTab("overview"); } }} />}
         {!builder && <>
         <div className="topbar">
@@ -370,7 +399,9 @@ function SharedApp({ onLogout }: { onLogout: () => void }) {
           </>
         )}
         {result.ok && tab === "pattern" && <PatternSummary a={result} />}
-        {result.ok && tab === "calendar" && <CalendarView s={result.schedule} from={from} to={to} focus={focus} />}
+        {result.ok && tab === "calendar" && <CalendarView key={current.id} s={result.schedule} from={from} to={to} focus={focus} disabled={!!drafts[current.id]} onRelabel={(source, target) => {
+          if (update(rotateGroupLabels(current, source, target))) flash(isSeed ? "Se guardó una copia con las letras ajustadas." : "Se guardaron las letras ajustadas.");
+        }} />}
         {tab === "compare" && (
           <ComparePage
             items={compareItems}

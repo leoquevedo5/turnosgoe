@@ -4,6 +4,7 @@ import { GroupChip, groupColor } from "./GroupChip";
 
 const plural = (n: number, w: string) => `${n} ${n === 1 ? w : ({ "año": "años", "vez": "veces", "grupo-año": "grupos-año" } as Record<string, string>)[w] ?? `${w}s`}`;
 const rg = (r: [number, number]) => (r[0] === r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`);
+const priorityHoliday = (key: string) => ["nochebuena", "nochevieja", "ano-nuevo"].includes(key);
 
 type Level = "pass" | "warn" | "fail" | "info";
 
@@ -32,7 +33,10 @@ export function HolidaysPanel({ a }: { a: Analysis }) {
     title = "Los festivos están repartidos de manera equilibrada, con algunas repeticiones";
   }
   const icon = level === "pass" ? "✓" : level === "info" ? "i" : "!";
-  const top = f.streaks[0];
+  const priorityStreaks = f.streaks.filter((t) => priorityHoliday(t.key));
+  const otherStreaks = f.streaks.filter((t) => !priorityHoliday(t.key));
+  const priorityRepeats = priorityStreaks.reduce((sum, t) => sum + t.len - 1, 0);
+  const top = priorityStreaks[0] ?? f.streaks[0];
 
   const eve = f.both2431List;
   const eveKey = new Set(eve.map((x) => `${x.group}|${x.year}`));
@@ -53,7 +57,7 @@ export function HolidaysPanel({ a }: { a: Analysis }) {
               <>
                 En {plural(f.years.length, "año")}, cada grupo trabaja entre <b>{spreadHol[0]}</b> y <b>{spreadHol[1]}</b> turnos en festivos legales
                 {gap === 0 ? " (exactamente lo mismo)" : ` (una diferencia de ${gap})`}.{" "}
-                {f.repeats === 0 ? "Nadie trabaja el mismo turno en el mismo festivo dos años seguidos." : <>Un grupo trabaja el mismo turno en el mismo festivo que el año anterior <b>{plural(f.repeats, "vez")}</b>{top && top.len >= 2 ? `; la racha más larga es del grupo ${top.group} en ${top.name}, ${top.fromYear}–${top.toYear}` : ""}.</>}{" "}
+                {f.repeats === 0 ? "Nadie trabaja el mismo turno en el mismo festivo dos años seguidos." : <>Un grupo trabaja el mismo turno en el mismo festivo que el año anterior <b>{plural(f.repeats, "vez")}</b>{top && top.len >= 2 ? `; ${priorityStreaks.length ? "una repetición prioritaria" : "la racha más larga"} es del grupo ${top.group} en ${top.name}, ${top.fromYear}–${top.toYear}` : ""}.</>}{" "}
                 {eve.length ? `Un mismo grupo trabaja las NOCHES del 24 y 31 de diciembre ${plural(eve.length, "vez")}: ${eve.slice(0, 4).map((x) => `${x.group} en ${x.year}`).join(", ")}${eve.length > 4 ? ", …" : ""}.` : "Ningún grupo trabaja las noches del 24 y 31 de diciembre en el mismo año."}
               </>
             ) : (
@@ -94,7 +98,8 @@ export function HolidaysPanel({ a }: { a: Analysis }) {
 
       <div className="kpi">
         <div><b>{rg(spreadHol)}</b>turnos en festivos por grupo</div>
-        <div><b className={f.repeats ? "warn" : "ok"}>{f.repeats}</b>mismo festivo que el año anterior</div>
+        <div><b className={priorityRepeats ? "err" : "ok"}>{priorityRepeats}</b>repeticiones prioritarias: 24/31 dic. y 1 ene.</div>
+        <div><b className={f.repeats - priorityRepeats ? "warn" : "ok"}>{f.repeats - priorityRepeats}</b>repeticiones en otros festivos</div>
         <div><b className={f.maxStreak >= 3 ? "err" : f.maxStreak === 2 ? "warn" : "ok"}>{f.maxStreak || 0}</b>racha máxima en años</div>
         <div><b className={f.both2431 ? "warn" : "ok"}>{f.both2431}</b>24 y 31 dic., mismo grupo</div>
         <div><b>{rg(f.spreads.eveNights)}</b>noches del 24/31 dic. por grupo</div>
@@ -103,7 +108,7 @@ export function HolidaysPanel({ a }: { a: Analysis }) {
       <div className="card">
         <h2>Quién trabaja cada festivo</h2>
         <p className="muted" style={{ marginTop: 0 }}>
-          Cada ficha representa un grupo cuyo turno <i>empieza</i> ese festivo: ☀ día, ☾ noche. Un <span style={{ color: "var(--bad)", fontWeight: 700 }}>círculo rojo</span> indica que el grupo trabajó el mismo turno en ese festivo el año anterior; la etiqueta <span className="tag2431">24+31</span> indica que trabaja las noches de ambas fechas ese año. Para el 24 y 31 de diciembre solo cuentan las noches.
+          Cada ficha representa un grupo cuyo turno <i>empieza</i> ese festivo: ☀ día, ☾ noche. Los días administrativos en festivos se consideran libres y no se cuentan. Un <span style={{ color: "var(--bad)", fontWeight: 700 }}>círculo rojo</span> indica que el grupo trabajó el mismo turno en ese festivo el año anterior; la etiqueta <span className="tag2431">24+31</span> indica que trabaja las noches de ambas fechas ese año. Para el 24 y 31 de diciembre solo cuentan las noches.
         </p>
         <div className="gsel" style={{ marginBottom: 6 }}>
           <span className="muted">Destacar mi grupo:</span>
@@ -126,9 +131,9 @@ export function HolidaysPanel({ a }: { a: Analysis }) {
               <tr><th />{f.years.map((y) => <th key={y}>{y}</th>)}</tr>
             </thead>
             <tbody>
-              {f.keys.map((k) => (
+              {[...f.keys.filter((k) => priorityHoliday(k.key)), ...f.keys.filter((k) => !priorityHoliday(k.key))].map((k) => (
                 <tr key={k.key}>
-                  <th>{k.name}{k.legal ? "" : " *"}</th>
+                  <th>{k.name}{k.legal ? "" : " *"}{priorityHoliday(k.key) ? " · prioridad" : ""}</th>
                   {f.years.map((y, i) => {
                     const c = f.matrix[k.key][y];
                     const prev = i > 0 && f.years[i - 1] === y - 1 ? f.matrix[k.key][y - 1] : undefined;
@@ -177,12 +182,21 @@ export function HolidaysPanel({ a }: { a: Analysis }) {
         </div>
 
         <div className="card">
-          <h2>El mismo festivo, año tras año</h2>
-          {f.streaks.length === 0 ? (
-            <p className="ok">✓ Ningún grupo trabaja el mismo turno en el mismo festivo en años consecutivos.</p>
+          <h2>Repeticiones de máxima prioridad</h2>
+          <p className="muted">Nochebuena, Nochevieja y Año Nuevo se revisan primero.</p>
+          {priorityStreaks.length === 0 ? <p className="ok">✓ No hay repeticiones en estas fechas.</p> : (
+            <ul className="plain">
+              {priorityStreaks.map((t, i) => (
+                <li key={i}><GroupChip groups={groups} g={t.group} /><span>trabaja <b>{t.name}</b>{t.shift ? ` (turno ${t.shift === "D" ? "diurno" : "nocturno"})` : ""} durante {plural(t.len, "año")} seguidos ({t.fromYear}–{t.toYear})</span></li>
+              ))}
+            </ul>
+          )}
+          <h2>Repeticiones en otros festivos</h2>
+          {otherStreaks.length === 0 ? (
+            <p className="ok">✓ No hay repeticiones en los demás festivos.</p>
           ) : (
             <ul className="plain">
-              {f.streaks.slice(0, 12).map((t, i) => (
+              {otherStreaks.slice(0, 12).map((t, i) => (
                 <li key={i}>
                   <GroupChip groups={groups} g={t.group} />
                   <span className={t.len >= 3 ? "err" : ""}>
@@ -190,7 +204,7 @@ export function HolidaysPanel({ a }: { a: Analysis }) {
                   </span>
                 </li>
               ))}
-              {f.streaks.length > 12 && <li className="muted">… y {f.streaks.length - 12} más.</li>}
+              {otherStreaks.length > 12 && <li className="muted">… y {otherStreaks.length - 12} más.</li>}
             </ul>
           )}
           <p className="muted">Para mejorar el reparto, <b>Intercambios</b> planifica cambios entre grupos y <b>Optimizar</b> reordena los períodos administrativos.</p>

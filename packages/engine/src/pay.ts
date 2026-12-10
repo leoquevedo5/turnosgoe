@@ -38,7 +38,7 @@ export interface PayParams {
 }
 
 export const DEFAULT_PAY: PayParams = {
-  salary: 800,
+  salary: 1018,
   nightStart: "19:00",
   nightEnd: "06:00",
   nightJornadaMinHours: 4,

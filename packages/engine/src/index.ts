@@ -15,3 +15,4 @@ export * from "./optimise";
 export * from "./patterns";
 export * from "./proposals-json";
 export * from "./proposal-structure";
+export * from "./relabel-groups";

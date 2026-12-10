@@ -1,4 +1,4 @@
-name = "turnos-goe"
+name = "turnosgoe"
 main = "server/worker.ts"
 compatibility_date = "2026-12-01"
 
@@ -10,6 +10,5 @@ run_worker_first = true
 [[d1_databases]]
 binding = "DB"
 database_name = "turnos-goe"
-# Replace after creating the free D1 database. See HOSTING.md.
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "8a4231c3-ddcd-4a8a-8036-2e41572d9b1b"
 migrations_dir = "server/migrations"
