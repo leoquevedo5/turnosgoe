@@ -42,6 +42,15 @@ describe("consecutive work days", () => {
     expect(computeMetrics(admin, { from: "2027-01-04", to: "2027-01-10" }).groups[0].averageShiftRest).toBe(15);
   });
 
+  it("distinguishes isolated 12-hour breaks from consecutive breaks", () => {
+    const mixed = sched(["DDLLDDD"], 2);
+    const rest = computeMetrics(mixed, { from: "2027-01-04", to: "2027-01-12" }).groups[0].twelveHourRest;
+    // 12 h, 60 h, then four 12 h breaks (the last two cross or follow the week boundary).
+    expect(rest).toEqual({ pairs: 6, count: 5, clusters: 1, clustered: 4, longestRun: 4 });
+    const clipped = computeMetrics(mixed, { from: "2027-01-04", to: "2027-01-09" }).groups[0].twelveHourRest;
+    expect(clipped).toEqual({ pairs: 3, count: 2, clusters: 0, clustered: 0, longestRun: 1 });
+  });
+
   it("reports the longest run and enforces the limit only when one is set", () => {
     const free = runChecks(s, "2027-01-04", "2027-02-14", DEFAULT_RULES);
     expect(free.longestWorkRun).toMatchObject({ days: 5, group: "A", from: "2027-01-04", to: "2027-01-08" });
