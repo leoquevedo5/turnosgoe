@@ -71,7 +71,7 @@ function runCell(a: Analysis, key: RunKey, better: "low" | "high", one: string, 
   if (!sp) return NA;
   const per = g
     .map((x) => {
-      if (key === "longestWork") return `${x.group}: ${x.longestWork.days}${x.longestWork.start ? ` (${x.longestWork.start} → ${x.longestWork.end})` : ""}`;
+      if (key === "longestWork") return `${x.group}: ${x.longestWork.days} días, ${plural(x.longestWork.count, "vez", "veces")}${x.longestWork.start ? ` (${x.longestWork.start} → ${x.longestWork.end})` : ""}`;
       if (key === "longestNoWeekendFree") return `${x.group}: ${x.longestNoWeekendFree.weeks}${x.longestNoWeekendFree.start ? ` (${x.longestNoWeekendFree.start} → ${x.longestNoWeekendFree.end})` : ""}`;
       return `${x.group}: ${x.longestL}`;
     })
@@ -80,7 +80,7 @@ function runCell(a: Analysis, key: RunKey, better: "low" | "high", one: string, 
     // compare the worst group: the longest run for "low is better", the shortest for "high is better"
     score: better === "low" ? sp[1] : sp[0],
     text: sp[0] === sp[1] ? plural(sp[0], one, many) : `${sp[0]}–${sp[1]} ${many}`,
-    sub: sp[0] === sp[1] ? "todos los grupos" : "según el grupo",
+    sub: key === "longestWork" ? `por grupo: ${rg(spanOf(g.map((x) => x.longestWork.count)))} veces en el período` : sp[0] === sp[1] ? "todos los grupos" : "según el grupo",
     title: `Por grupo:\n${per}`,
     bad: limit != null && sp[1] > limit,
   };
@@ -136,9 +136,25 @@ const HERO: HeroMetric[] = [
     cell: (a) => shareCell(a, "weekendOffShare"),
   },
   {
+    key: "averageShiftRest",
+    label: "Descanso promedio entre turnos",
+    hint: "Horas entre el final real de un turno y el inicio del siguiente, incluidos turnos administrativos y días libres. Solo se cuentan pares cuyos dos turnos empiezan en el período. Promedio de los grupos con al menos un par; un solapamiento cuenta como tiempo negativo.",
+    better: null,
+    cell: (a) => {
+      const groups = a.metrics.groups.filter((g) => g.averageShiftRest !== null);
+      const avg = avgOf(groups.map((g) => g.averageShiftRest!));
+      return avg === null ? { score: null, text: "n/d", sub: "sin pares de turnos en el período" } : {
+        score: avg,
+        text: hoursEs(avg),
+        sub: `promedio de ${plural(groups.length, "grupo", "grupos")}`,
+        title: a.metrics.groups.map((g) => `${g.group}: ${g.averageShiftRest === null ? "n/d" : hoursEs(g.averageShiftRest)}`).join("\n"),
+      };
+    },
+  },
+  {
     key: "workRun",
     label: "Racha más larga de días de trabajo",
-    hint: "Días seguidos sin un día libre (la mañana de salida de una noche cuenta como trabajo). Se compara el peor grupo.",
+    hint: "Días seguidos sin un día libre (la mañana de salida de una noche cuenta como trabajo). Se compara el peor grupo. Las veces indican cuántas rachas separadas alcanzan el máximo de cada grupo en el período; las rachas en los bordes se cuentan dentro del período.",
     better: "low",
     cell: (a, r) => runCell(a, "longestWork", "low", "día", "días", r.maxConsecutiveWorkDays),
   },
@@ -204,6 +220,7 @@ const FULL: FullRow[] = [
   { section: "Horas", label: "Horas mínimas lun–dom", hint: "La semana más ligera de cualquier grupo.", value: (a) => (a.metrics.completeWeeks ? `${minOf(gv(a, (g) => g.weeklyHours.min)) ?? "n/d"} h` : "n/d") },
   { section: "Horas", label: "Horas máximas en 7 días seguidos", hint: "El peor tramo de 7 días consecutivos, empiece el día que empiece.", value: (a) => `${a.check.maxRolling7Hours} h` },
   { section: "Horas", label: "Racha densa más larga (semanas de 36 h o más)", hint: "Semanas completas seguidas con 36 horas o más, por grupo (mín.–máx.).", value: (a) => rangeOf(a, (g) => g.longestDense.weeks) },
+  { section: "Horas", label: "Descanso promedio entre turnos", hint: "Promedio de los grupos con pares de turnos que empiezan en el período; incluye días libres y turnos administrativos.", value: (a) => { const avg = avgOf(a.metrics.groups.flatMap((g) => g.averageShiftRest === null ? [] : [g.averageShiftRest])); return avg === null ? "n/d" : hoursEs(avg); } },
   {
     section: "Días libres",
     label: "Días libres mínimos por semana",
@@ -228,6 +245,12 @@ const FULL: FullRow[] = [
     hint: "Días seguidos sin día libre, por grupo (mín.–máx.).",
     value: (a) => rangeOf(a, (g) => g.longestWork.days),
     bad: (a, r) => r.maxConsecutiveWorkDays != null && (maxOf(gv(a, (g) => g.longestWork.days)) ?? 0) > r.maxConsecutiveWorkDays,
+  },
+  {
+    section: "Rachas",
+    label: "Veces que ocurre la racha de trabajo más larga",
+    hint: "Número de rachas separadas que alcanzan el máximo de cada grupo durante el período (mín.–máx.).",
+    value: (a) => rangeOf(a, (g) => g.longestWork.count),
   },
   {
     section: "Rachas",

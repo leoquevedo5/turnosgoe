@@ -19,10 +19,27 @@ describe("consecutive work days", () => {
     expect(runs[0]).toMatchObject({ from: w.from, to: w.from + 4 });
   });
 
+  it("counts separate longest runs, including runs cut by the window", () => {
+    const full = computeMetrics(s, { from: "2027-01-04", to: "2027-02-14" }).groups[0].longestWork;
+    expect(full).toMatchObject({ days: 5, count: 6 });
+    const partial = computeMetrics(s, { from: "2027-01-06", to: "2027-01-13" }).groups[0].longestWork;
+    expect(partial).toMatchObject({ days: 3, count: 2 });
+    const free = sched(["LLLLLLL"], 2);
+    expect(computeMetrics(free, { from: "2027-01-04", to: "2027-01-17" }).groups[0].longestWork).toMatchObject({ days: 0, count: 0 });
+  });
+
   it("night tails make the work run longer than the shifts alone", () => {
     const n = sched(["NNNLLLL"], 3); // N on Mon–Wed, tail O on Thu: 4 work days
     const w2 = { from: dayNum("2027-01-04"), to: dayNum("2027-01-04") + 20 };
     expect(workRuns(n, "A", w2)[0].length).toBe(4);
+  });
+
+  it("averages the elapsed rest between shifts inside the window", () => {
+    expect(computeMetrics(s, { from: "2027-01-04", to: "2027-01-10" }).groups[0].averageShiftRest).toBe(12);
+    expect(computeMetrics(s, { from: "2027-01-08", to: "2027-01-11" }).groups[0].averageShiftRest).toBe(60);
+    expect(computeMetrics(s, { from: "2027-01-08", to: "2027-01-10" }).groups[0].averageShiftRest).toBeNull();
+    const admin = sched(["AALLLLL"], 1);
+    expect(computeMetrics(admin, { from: "2027-01-04", to: "2027-01-10" }).groups[0].averageShiftRest).toBe(15);
   });
 
   it("reports the longest run and enforces the limit only when one is set", () => {

@@ -49,11 +49,13 @@ export interface GroupMetrics {
   freePerWeek: { avg: number; min: number };
   consecutivePairShare: number;
   weekendOffShare: number;
+  /** Average hours from the end of one shift to the next, for pairs starting inside the window. */
+  averageShiftRest: number | null;
   /** Longest run of consecutive free (L) days. */
   longestL: number;
   /** Longest run of consecutive work days (days that are not L), same value as `longestWork.days`. */
   longestNoL: number;
-  longestWork: { days: number; start: string | null; end: string | null };
+  longestWork: { days: number; count: number; start: string | null; end: string | null };
   /** Longest run of consecutive complete weeks with neither Saturday nor Sunday free. */
   longestNoWeekendFree: { weeks: number; start: string | null; end: string | null };
   /** Number of breaks (runs of consecutive L days) of 4+ and of 7+ days. */
@@ -324,8 +326,15 @@ export function computeMetrics(
       }
     }
     endRun();
-    const bestWork = { days: 0, start: null as string | null, end: null as string | null };
-    for (const r of workRuns(s, g, w)) if (r.length > bestWork.days) Object.assign(bestWork, { days: r.length, start: isoOf(r.from), end: isoOf(r.to) });
+    const bestWork = { days: 0, count: 0, start: null as string | null, end: null as string | null };
+    for (const r of workRuns(s, g, w)) {
+      if (r.length > bestWork.days) Object.assign(bestWork, { days: r.length, count: 1, start: isoOf(r.from), end: isoOf(r.to) });
+      else if (r.length === bestWork.days) bestWork.count++;
+    }
+    const blocks = s.blocks[g].filter((b) => b.day >= w.from && b.day <= w.to);
+    let restMinutes = 0;
+    for (let i = 1; i < blocks.length; i++) restMinutes += blocks[i].start - blocks[i - 1].restEnd;
+    const averageShiftRest = blocks.length > 1 ? restMinutes / (blocks.length - 1) / 60 : null;
     const bestWeekend = { weeks: 0, start: null as string | null, end: null as string | null };
     for (const r of weekendRuns(s, g, weeks.complete)) if (r.length > bestWeekend.weeks) Object.assign(bestWeekend, { weeks: r.length, start: isoOf(r.from), end: isoOf(r.to) });
     // weekly
@@ -402,6 +411,7 @@ export function computeMetrics(
       freePerWeek: { avg: freeSum / nW, min: freeMin === Infinity ? 0 : freeMin },
       consecutivePairShare: pairs / nW,
       weekendOffShare: weekends / nW,
+      averageShiftRest,
       longestL,
       longestNoL,
       longestWork: bestWork,
