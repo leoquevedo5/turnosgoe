@@ -34,21 +34,15 @@ describe("consecutive work days", () => {
     expect(workRuns(n, "A", w2)[0].length).toBe(4);
   });
 
-  it("averages the elapsed rest between shifts inside the window", () => {
-    expect(computeMetrics(s, { from: "2027-01-04", to: "2027-01-10" }).groups[0].averageShiftRest).toBe(12);
-    expect(computeMetrics(s, { from: "2027-01-08", to: "2027-01-11" }).groups[0].averageShiftRest).toBe(60);
-    expect(computeMetrics(s, { from: "2027-01-08", to: "2027-01-10" }).groups[0].averageShiftRest).toBeNull();
-    const admin = sched(["AALLLLL"], 1);
-    expect(computeMetrics(admin, { from: "2027-01-04", to: "2027-01-10" }).groups[0].averageShiftRest).toBe(15);
-  });
-
   it("distinguishes isolated 12-hour breaks from consecutive breaks", () => {
     const mixed = sched(["DDLLDDD"], 2);
     const rest = computeMetrics(mixed, { from: "2027-01-04", to: "2027-01-12" }).groups[0].twelveHourRest;
     // 12 h, 60 h, then four 12 h breaks (the last two cross or follow the week boundary).
-    expect(rest).toEqual({ pairs: 6, count: 5, clusters: 1, clustered: 4, longestRun: 4 });
+    expect(rest).toEqual({ pairs: 6, count: 5, clusters: 1, clustered: 4, longest: { shifts: 5, count: 1 } });
     const clipped = computeMetrics(mixed, { from: "2027-01-04", to: "2027-01-09" }).groups[0].twelveHourRest;
-    expect(clipped).toEqual({ pairs: 3, count: 2, clusters: 0, clustered: 0, longestRun: 1 });
+    expect(clipped).toEqual({ pairs: 3, count: 2, clusters: 0, clustered: 0, longest: { shifts: 2, count: 2 } });
+    const repeated = computeMetrics(s, { from: "2027-01-04", to: "2027-01-18" }).groups[0].twelveHourRest;
+    expect(repeated.longest).toEqual({ shifts: 5, count: 2 });
   });
 
   it("reports the longest run and enforces the limit only when one is set", () => {

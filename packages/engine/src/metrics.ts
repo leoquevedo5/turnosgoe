@@ -49,8 +49,6 @@ export interface GroupMetrics {
   freePerWeek: { avg: number; min: number };
   consecutivePairShare: number;
   weekendOffShare: number;
-  /** Average hours from the end of one shift to the next, for pairs starting inside the window. */
-  averageShiftRest: number | null;
   /** Breaks of exactly 12 hours between consecutive shifts starting inside the window. */
   twelveHourRest: {
     pairs: number;
@@ -59,7 +57,8 @@ export interface GroupMetrics {
     clusters: number;
     /** Number of breaks belonging to those runs, including the first break in each run. */
     clustered: number;
-    longestRun: number;
+    /** Longest sequence in shifts, and how many separate sequences reach that length. */
+    longest: { shifts: number; count: number };
   };
   /** Longest run of consecutive free (L) days. */
   longestL: number;
@@ -342,27 +341,30 @@ export function computeMetrics(
       else if (r.length === bestWork.days) bestWork.count++;
     }
     const blocks = s.blocks[g].filter((b) => b.day >= w.from && b.day <= w.to);
-    const twelveHourRest = { pairs: Math.max(0, blocks.length - 1), count: 0, clusters: 0, clustered: 0, longestRun: 0 };
-    let restMinutes = 0;
-    let restRun = 0;
+    const longest = { shifts: 0, count: 0 };
+    const twelveHourRest = { pairs: Math.max(0, blocks.length - 1), count: 0, clusters: 0, clustered: 0, longest };
+    let streakShifts = 1;
     for (let i = 1; i < blocks.length; i++) {
       const gap = blocks[i].start - blocks[i - 1].restEnd;
-      restMinutes += gap;
       if (gap !== 12 * 60) {
-        restRun = 0;
+        streakShifts = 1;
         continue;
       }
-      restRun++;
+      streakShifts++;
       twelveHourRest.count++;
-      twelveHourRest.longestRun = Math.max(twelveHourRest.longestRun, restRun);
-      if (restRun === 2) {
+      if (streakShifts > longest.shifts) {
+        longest.shifts = streakShifts;
+        longest.count = 1;
+      } else if (streakShifts === longest.shifts) {
+        longest.count++;
+      }
+      if (streakShifts === 3) {
         twelveHourRest.clusters++;
         twelveHourRest.clustered += 2;
-      } else if (restRun > 2) {
+      } else if (streakShifts > 3) {
         twelveHourRest.clustered++;
       }
     }
-    const averageShiftRest = twelveHourRest.pairs ? restMinutes / twelveHourRest.pairs / 60 : null;
     const bestWeekend = { weeks: 0, start: null as string | null, end: null as string | null };
     for (const r of weekendRuns(s, g, weeks.complete)) if (r.length > bestWeekend.weeks) Object.assign(bestWeekend, { weeks: r.length, start: isoOf(r.from), end: isoOf(r.to) });
     // weekly
@@ -439,7 +441,6 @@ export function computeMetrics(
       freePerWeek: { avg: freeSum / nW, min: freeMin === Infinity ? 0 : freeMin },
       consecutivePairShare: pairs / nW,
       weekendOffShare: weekends / nW,
-      averageShiftRest,
       twelveHourRest,
       longestL,
       longestNoL,

@@ -47,36 +47,40 @@ interface HeroMetric {
 const NA: Cell = { score: null, text: "n/d", sub: "sin semanas completas" };
 const pctFine = (x: number) => `${Number((x * 100).toFixed(1))}%`;
 
-const REST_12H_HINT = "Descansos de exactamente 12 horas entre turnos del mismo grupo. Solo se cuentan pares cuyos dos turnos empiezan en el período.";
-const REST_12H_RUN_HINT = "Una racha reúne dos o más descansos de 12 h seguidos en el mismo grupo. La racha máxima mide cuántos descansos se encadenan. El porcentaje indica qué parte de los descansos de 12 h está en rachas.";
+const REST_12H_LABEL = "Racha más larga de turnos separados por 12 h";
+const REST_12H_HINT = "Turnos consecutivos del mismo grupo con exactamente 12 h desde el fin de un turno hasta el inicio del siguiente. Tres turnos con dos descansos de 12 h cuentan como una racha de tres turnos. Solo se incluyen los turnos que empiezan en el período.";
 
 function twelveHourRestTotals(a: Analysis) {
-  const totals = { pairs: 0, count: 0, clusters: 0, clustered: 0, longestRun: 0 };
+  const totals = { pairs: 0, count: 0, clusters: 0, clustered: 0, longest: { shifts: 0, count: 0 } };
   for (const { twelveHourRest: rest } of a.metrics.groups) {
     totals.pairs += rest.pairs;
     totals.count += rest.count;
     totals.clusters += rest.clusters;
     totals.clustered += rest.clustered;
-    totals.longestRun = Math.max(totals.longestRun, rest.longestRun);
+    if (rest.longest.shifts > totals.longest.shifts) {
+      totals.longest = { ...rest.longest };
+    } else if (rest.longest.shifts === totals.longest.shifts) {
+      totals.longest.count += rest.longest.count;
+    }
   }
   return totals;
 }
 
-function twelveHourRestCell(a: Analysis, showRuns: boolean): Cell {
+function twelveHourRestCell(a: Analysis): Cell {
   const rest = twelveHourRestTotals(a);
   if (!rest.pairs) return { score: null, text: "n/d", sub: "sin pares de turnos en el período" };
   const title = a.metrics.groups.map(({ group, twelveHourRest: g }) => {
     if (!g.pairs) return `${group}: sin pares de turnos`;
-    return `${group}: ${g.count} de ${g.pairs} descansos (${pctFine(g.count / g.pairs)}), ${g.clusters} rachas, máximo ${g.longestRun} seguidos`;
+    if (!g.count) return `${group}: sin descansos de 12 h`;
+    return `${group}: máximo de ${g.longest.shifts} turnos (${plural(g.longest.count, "vez", "veces")}), ${g.count} de ${g.pairs} descansos de 12 h (${pctFine(g.count / g.pairs)})`;
   }).join("\n");
-  if (!showRuns) {
-    return { score: null, text: pctFine(rest.count / rest.pairs), sub: `${rest.count} de ${rest.pairs} descansos`, title };
-  }
   if (!rest.count) return { score: null, text: "Sin descansos de 12 h", title };
+  const frequency = `${rest.count} de ${rest.pairs} descansos fueron de 12 h (${pctFine(rest.count / rest.pairs)})`;
+  const clustering = `${plural(rest.clusters, "racha", "rachas")} de 3 o más turnos (${pctFine(rest.clustered / rest.count)} de los descansos de 12 h)`;
   return {
     score: null,
-    text: `Máximo: ${plural(rest.longestRun, "descanso seguido", "descansos seguidos")}`,
-    sub: `${plural(rest.clusters, "racha", "rachas")} · ${pctFine(rest.clustered / rest.count)} de los descansos de 12 h en rachas`,
+    text: `${rest.longest.shifts} turnos (${plural(rest.longest.count, "vez", "veces")})`,
+    sub: `${clustering} · ${frequency}`,
     title,
   };
 }
@@ -171,34 +175,11 @@ const HERO: HeroMetric[] = [
     cell: (a) => shareCell(a, "weekendOffShare"),
   },
   {
-    key: "averageShiftRest",
-    label: "Descanso promedio entre turnos",
-    hint: "Horas entre el final real de un turno y el inicio del siguiente, incluidos turnos administrativos y días libres. Solo se cuentan pares cuyos dos turnos empiezan en el período. Promedio de los grupos con al menos un par; un solapamiento cuenta como tiempo negativo.",
-    better: null,
-    cell: (a) => {
-      const groups = a.metrics.groups.filter((g) => g.averageShiftRest !== null);
-      const avg = avgOf(groups.map((g) => g.averageShiftRest!));
-      return avg === null ? { score: null, text: "n/d", sub: "sin pares de turnos en el período" } : {
-        score: avg,
-        text: hoursEs(avg),
-        sub: `promedio de ${plural(groups.length, "grupo", "grupos")}`,
-        title: a.metrics.groups.map((g) => `${g.group}: ${g.averageShiftRest === null ? "n/d" : hoursEs(g.averageShiftRest)}`).join("\n"),
-      };
-    },
-  },
-  {
-    key: "twelveHourRest",
-    label: "Descansos de 12 h entre turnos",
+    key: "twelveHourRestRuns",
+    label: REST_12H_LABEL,
     hint: REST_12H_HINT,
     better: null,
-    cell: (a) => twelveHourRestCell(a, false),
-  },
-  {
-    key: "twelveHourRestRuns",
-    label: "Rachas de descansos de 12 h",
-    hint: REST_12H_RUN_HINT,
-    better: null,
-    cell: (a) => twelveHourRestCell(a, true),
+    cell: twelveHourRestCell,
   },
   {
     key: "workRun",
@@ -268,22 +249,12 @@ const FULL: FullRow[] = [
   { section: "Horas", label: "Horas mínimas lun–dom", hint: "La semana más ligera de cualquier grupo.", value: (a) => (a.metrics.completeWeeks ? `${minOf(gv(a, (g) => g.weeklyHours.min)) ?? "n/d"} h` : "n/d") },
   { section: "Horas", label: "Horas máximas en 7 días seguidos", hint: "El peor tramo de 7 días consecutivos, empiece el día que empiece.", value: (a) => `${a.check.maxRolling7Hours} h` },
   { section: "Horas", label: "Racha densa más larga (semanas de 36 h o más)", hint: "Semanas completas seguidas con 36 horas o más, por grupo (mín.–máx.).", value: (a) => rangeOf(a, (g) => g.longestDense.weeks) },
-  { section: "Horas", label: "Descanso promedio entre turnos", hint: "Promedio de los grupos con pares de turnos que empiezan en el período; incluye días libres y turnos administrativos.", value: (a) => { const avg = avgOf(a.metrics.groups.flatMap((g) => g.averageShiftRest === null ? [] : [g.averageShiftRest])); return avg === null ? "n/d" : hoursEs(avg); } },
   {
     section: "Horas",
-    label: "Descansos de 12 h entre turnos",
+    label: REST_12H_LABEL,
     hint: REST_12H_HINT,
     value: (a) => {
-      const rest = twelveHourRestTotals(a);
-      return rest.pairs ? `${rest.count} de ${rest.pairs} (${pctFine(rest.count / rest.pairs)})` : "n/d";
-    },
-  },
-  {
-    section: "Horas",
-    label: "Rachas de descansos de 12 h",
-    hint: REST_12H_RUN_HINT,
-    value: (a) => {
-      const { text, sub } = twelveHourRestCell(a, true);
+      const { text, sub } = twelveHourRestCell(a);
       return sub && text !== "n/d" ? `${text} · ${sub}` : text;
     },
   },
