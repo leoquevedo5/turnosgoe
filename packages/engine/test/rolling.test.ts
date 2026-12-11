@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayNum, generateSchedule, rollingFreeDays, type Proposal } from "../src";
+import { computeMetrics, dayNum, generateSchedule, rollingFreeDays, withoutAdministrativeWork, type Proposal } from "../src";
 
 describe("rolling free days", () => {
   const proposal: Proposal = {
@@ -25,5 +25,18 @@ describe("rolling free days", () => {
   it("counts exactly one full window and skips an incomplete window", () => {
     expect(rollingFreeDays(schedule, "A", { from, to: from + 27 }, 28).counts).toEqual([20]);
     expect(rollingFreeDays(schedule, "A", { from, to: from + 26 }, 28).counts).toEqual([]);
+  });
+
+  it("excludes admin-only hours and days without erasing a night shift's morning tail", () => {
+    const end = "2027-01-31";
+    const original = generateSchedule({ ...proposal, rows: ["NAALLLL"], overrides: [] }, end);
+    const rotation = withoutAdministrativeWork(original);
+    const range = { from, to: dayNum(end) };
+    expect(original.codes.A.slice(0, 3)).toEqual(["N", "A", "A"]);
+    expect(rotation.codes.A.slice(0, 3)).toEqual(["N", "O", "L"]);
+    expect(rollingFreeDays(original, "A", range, 28).counts).toEqual([16]);
+    expect(rollingFreeDays(rotation, "A", range, 28).counts).toEqual([20]);
+    expect(computeMetrics(original).groups[0].weeklyHours.max).toBe(28);
+    expect(computeMetrics(rotation).groups[0].weeklyHours.max).toBe(12);
   });
 });

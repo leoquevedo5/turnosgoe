@@ -1,5 +1,5 @@
 import { useMemo, useState, type PointerEvent } from "react";
-import { dayNum, fmtEs, isoOf, rollingFreeDays } from "@rotation/engine";
+import { dayNum, fmtEs, isoOf, rollingFreeDays, withoutAdministrativeWork } from "@rotation/engine";
 import type { Analysis } from "../analysis";
 import { plural } from "../format";
 
@@ -70,11 +70,12 @@ function FreeDaysPlot({ from, counts, min, max }: { from: number; counts: number
 }
 
 export function RollingPage({ a }: { a: Analysis }) {
-  const [selectedGroup, setSelectedGroup] = useState(a.schedule.groups[0]);
-  const group = a.schedule.groups.includes(selectedGroup) ? selectedGroup : a.schedule.groups[0];
+  const schedule = useMemo(() => withoutAdministrativeWork(a.schedule), [a.schedule]);
+  const [selectedGroup, setSelectedGroup] = useState(schedule.groups[0]);
+  const group = schedule.groups.includes(selectedGroup) ? selectedGroup : schedule.groups[0];
   const { from, counts, frequencies } = useMemo(
-    () => rollingFreeDays(a.schedule, group, a.metrics.window, DAYS),
-    [a.schedule, a.metrics.window, group],
+    () => rollingFreeDays(schedule, group, a.metrics.window, DAYS),
+    [schedule, a.metrics.window, group],
   );
   const n = counts.length;
   const bins = frequencies.flatMap((count, days) => count ? [{ days, count }] : []);
@@ -85,10 +86,10 @@ export function RollingPage({ a }: { a: Analysis }) {
         <div className="rolling-head">
           <h2>Distribuciones móviles</h2>
           <label>Grupo <select value={group} onChange={(e) => setSelectedGroup(e.target.value)}>
-            {a.schedule.groups.map((g) => <option key={g} value={g}>{g}</option>)}
+            {schedule.groups.map((g) => <option key={g} value={g}>{g}</option>)}
           </select></label>
         </div>
-        <p className="muted">Cada ventana abarca 28 días seguidos y empieza un día después de la anterior. Solo cuentan los días totalmente libres (L) y las ventanas completas dentro del intervalo seleccionado.</p>
+        <p className="muted">Cada ventana abarca 28 días y avanza un día. Se cuentan los días libres de turnos de día o de noche. Un día solo administrativo cuenta como libre de rotación, salvo si incluye la salida de una noche. Se muestran ventanas completas dentro del intervalo.</p>
         {n > 0 ? (
           <div className="kpi rolling-kpis">
             <div><b>{bins[0].days}</b>Mínimo de días libres</div>

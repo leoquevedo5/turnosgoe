@@ -58,6 +58,24 @@ export function buildSchedule(
   return { groups, startDay, endDay: startDay + n - 1, shiftTypes, raw, codes, blocks, minutes, meta };
 }
 
+/** A rotation-only view of a generated schedule. Rebuild clock hours and night tails from D/N duty. */
+export function withoutAdministrativeWork(s: Schedule): Schedule {
+  const { groups, startDay, shiftTypes, meta } = s;
+  const hasAdmin = meta.adminEnabled || meta.stints.length || meta.handovers.length ||
+    groups.some((group) => s.blocks[group].some((block) => block.type === "A"));
+  if (!hasAdmin) return s;
+  const raw = Object.fromEntries(groups.map((group) => [
+    group,
+    s.raw[group].map((code) => code === "A" ? "" : code),
+  ]));
+  return buildSchedule(groups, startDay, raw, shiftTypes, {
+    ...meta,
+    adminEnabled: false,
+    stints: [],
+    handovers: [],
+  });
+}
+
 export function clampWindow(s: Schedule, from?: number, to?: number): Window {
   return { from: Math.max(s.startDay, from ?? s.startDay), to: Math.min(s.endDay, to ?? s.endDay) };
 }

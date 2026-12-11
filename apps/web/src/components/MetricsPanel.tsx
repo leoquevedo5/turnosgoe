@@ -1,11 +1,7 @@
 import { useMemo, useState } from "react";
-import { stintTable, weekendFreeWeeks, type WeekendFreeWeek } from "@rotation/engine";
+import { weekendFreeWeeks, type WeekendFreeWeek } from "@rotation/engine";
 import type { Analysis } from "../analysis";
 import { avgOf, outOfWeeksEs, pct } from "../format";
-
-/** Spanish labels: these tables live on the comparison page, which is in Spanish. */
-const DAYS_FULL: Record<string, string> = { Mon: "lunes", Tue: "martes", Wed: "miércoles", Thu: "jueves", Fri: "viernes", Sat: "sábado", Sun: "domingo" };
-const DAYS_SHORT = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"];
 
 export const freeDisplay = (hours: number, weeks = 1) => `${Number(hours.toFixed(1))} / ${48 * weeks} h (${pct(hours / (48 * weeks))})`;
 
@@ -42,21 +38,21 @@ export function GroupTable({ a }: { a: Analysis }) {
       <table className="t sticky-first">
         <thead>
           <tr>
-            <th>Grupo</th><th title="Turnos de día">D</th><th title="Turnos de noche">N</th><th title="Días administrativos">A</th><th>Horas</th>
+            <th>Grupo</th><th title="Turnos de día">D</th><th title="Turnos de noche">N</th><th>Horas</th>
             <th>h/sem prom.</th><th>h/sem mín.</th><th>h/sem máx.</th><th title="Máximo de horas en cualquier ventana de 7 días seguidos">Máx. 7 días</th>
             <th>Libres/sem prom.</th><th>Libres/sem mín.</th>
             <th title="Semanas con dos días libres seguidos dentro de la misma semana lun–dom">Par libre</th>
             <th title="Semanas con sábado y domingo libres">Fin de semana libre</th>
             <th>Racha libre más larga (días)</th><th>Descansos 4+</th><th>Descansos 7+</th><th title="Semanas seguidas de 36 h o más">Racha densa (sem)</th>
             <th>Racha de trabajo más larga (días)</th><th>Semanas sin día libre en fin de semana</th>
-            <th>Semanas admin</th><th>Feriados (noches)</th><th>Noches 24/31</th><th>Años 24+31</th><th>Racha en un feriado</th><th>Semanas sin día libre</th>
+            <th>Feriados (noches)</th><th>Noches 24/31</th><th>Años 24+31</th><th>Racha en un feriado</th><th>Semanas sin día libre</th>
           </tr>
         </thead>
         <tbody>
           {a.metrics.groups.map((g) => (
             <tr key={g.group}>
               <th>{g.group}</th>
-              <td className="n">{g.D}</td><td className="n">{g.N}</td><td className="n">{g.A}</td>
+              <td className="n">{g.D}</td><td className="n">{g.N}</td>
               <td className="n">{Math.round(g.hours)}</td>
               <td className="n">{complete ? g.weeklyHours.avg.toFixed(1) : dash}</td>
               <td className="n">{complete ? g.weeklyHours.min : dash}</td>
@@ -70,7 +66,6 @@ export function GroupTable({ a }: { a: Analysis }) {
               <td className="n" title={g.longestDense.start ? `desde ${g.longestDense.start}` : ""}>{g.longestDense.weeks}</td>
               <td className="n" title={span(g.longestWork.start, g.longestWork.end)}>{g.longestWork.days}</td>
               <td className="n" title={span(g.longestNoWeekendFree.start, g.longestNoWeekendFree.end)}>{g.longestNoWeekendFree.weeks}</td>
-              <td className="n">{Number(g.adminWeeks.toFixed(1))}</td>
               <td className="n">{g.holidayShifts} ({g.holidayNights})</td>
               <td className="n">{g.eveNights}</td><td className="n">{g.both2431Years}</td>
               <td className="n">{g.longestHolidayStreak ? `${g.longestHolidayStreak.len} (${g.longestHolidayStreak.holiday})` : dash}</td>
@@ -150,49 +145,6 @@ export function WeekendTime({ a }: { a: Analysis }) {
         </table>
       </div>
       {!rows.length && <p className="muted">No hay semanas completas en el intervalo elegido.</p>}
-    </div>
-  );
-}
-
-export function StintsTable({ a }: { a: Analysis }) {
-  const rows = useMemo(() => stintTable(a.schedule, a.from, a.to), [a.schedule, a.from, a.to]);
-  const ho = a.schedule.meta.handovers.filter((h) => h.date >= a.from && h.date <= a.to);
-  if (rows.length === 0) return <p className="muted">Esta propuesta no tiene un grupo administrativo separado.</p>;
-  const LIMIT = 200;
-  return (
-    <div className="stints">
-      <div>
-        <h3>Periodos administrativos ({rows.length})</h3>
-        <div className="scroll-box">
-          <table className="t">
-            <thead><tr><th>Grupo</th><th>Desde</th><th>Hasta</th><th>Semanas</th><th>Empieza</th></tr></thead>
-            <tbody>
-              {rows.slice(0, LIMIT).map((t, i) => (
-                <tr key={i}><th>{t.group}</th><td>{t.from}</td><td>{t.to}</td><td className="n">{t.weeks}</td><td>{DAYS_FULL[t.startsOn] ?? t.startsOn}</td></tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {rows.length > LIMIT && <p className="muted small">Se muestran los primeros {LIMIT}.</p>}
-      </div>
-      <div>
-        <h3>Informe de relevos ({ho.length})</h3>
-        <div className="scroll-box">
-          <table className="t">
-            <thead><tr><th>Cambio</th><th>Pasa a admin</th><th>Regresa</th><th>Último día del saliente</th><th>Primer día admin</th></tr></thead>
-            <tbody>
-              {ho.slice(0, LIMIT).map((h) => (
-                <tr key={h.date}>
-                  <td>{h.date} <span className="muted">{DAYS_SHORT[h.weekday]}</span></td><td>{h.out}</td><td>{h.in}</td>
-                  <td>{h.outSunday}{h.sundayCoveredBy ? ` (cubierto por ${h.sundayCoveredBy})` : ""}</td>
-                  <td className={h.mondaySkipped ? "warn" : ""}>{h.mondaySkipped ? "primer día omitido" : h.shortRest ? "descanso de 12 h" : "normal"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {ho.length > LIMIT && <p className="muted small">Se muestran los primeros {LIMIT}.</p>}
-      </div>
     </div>
   );
 }

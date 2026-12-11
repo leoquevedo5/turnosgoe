@@ -8,7 +8,7 @@ const ICON = { pass: "✓", warn: "!", fail: "✕" } as const;
 /** One plain-language paragraph: how unequal, where it is worst, and whether it evens out. */
 function verdict(q: CycleQuality): string {
   if (q.grade === "identical") {
-    return `En los ${q.count} ciclos completos de ${q.weeks} semanas, todos los grupos reciben exactamente los mismos turnos D, N y A y las mismas horas.`;
+    return `En los ${q.count} ciclos completos de ${q.weeks} semanas, todos los grupos reciben los mismos turnos de día y de noche y las mismas horas de rotación.`;
   }
   const parts: string[] = [];
   const unequal = q.count - q.equal;
@@ -18,7 +18,7 @@ function verdict(q: CycleQuality): string {
       `En el peor ciclo (${q.worst.from} a ${q.worst.to}) el grupo ${q.worst.most} trabaja ${hoursEs(q.gapMax)} más que el ${q.worst.least}: ${pctFine(q.gapMaxPct)} de sus horas del ciclo, ≈ ${hoursEs(q.gapMax / q.weeks)} por semana.`,
     );
   }
-  const shifts = (["D", "N", "A"] as const).filter((k) => q.shiftGap[k] > 0).map((k) => `${q.shiftGap[k]} ${k}`);
+  const shifts = (["D", "N"] as const).filter((k) => q.shiftGap[k] > 0).map((k) => `${q.shiftGap[k]} ${k}`);
   if (shifts.length) parts.push(`Diferencia máxima de turnos en un ciclo: ${shifts.join(", ")}.`);
   if (q.trend === "compensate") parts.push(`Las diferencias se compensan: al sumar los ${q.count} ciclos, la brecha queda en ${hoursEs(q.cumulativeGap)}.`);
   else if (q.trend === "partly") parts.push(`Las diferencias se compensan solo en parte: al sumar los ${q.count} ciclos, el grupo ${q.cumulativeMost} acumula ${hoursEs(q.cumulativeGap)} más que el ${q.cumulativeLeast}.`);

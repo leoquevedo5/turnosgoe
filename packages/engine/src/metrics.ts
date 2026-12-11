@@ -49,7 +49,7 @@ export interface GroupMetrics {
   freePerWeek: { avg: number; min: number };
   consecutivePairShare: number;
   weekendOffShare: number;
-  /** Breaks of exactly 12 hours between consecutive shifts starting inside the window. */
+  /** Breaks of exactly 12 hours between consecutive day/night shifts starting inside the window. */
   twelveHourRest: {
     pairs: number;
     count: number;
@@ -340,7 +340,7 @@ export function computeMetrics(
       if (r.length > bestWork.days) Object.assign(bestWork, { days: r.length, count: 1, start: isoOf(r.from), end: isoOf(r.to) });
       else if (r.length === bestWork.days) bestWork.count++;
     }
-    const blocks = s.blocks[g].filter((b) => b.day >= w.from && b.day <= w.to);
+    const blocks = s.blocks[g].filter((b) => b.type !== "A" && b.day >= w.from && b.day <= w.to);
     const longest = { shifts: 0, count: 0 };
     const twelveHourRest = { pairs: Math.max(0, blocks.length - 1), count: 0, clusters: 0, clustered: 0, longest };
     let streakShifts = 1;

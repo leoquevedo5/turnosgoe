@@ -45,6 +45,22 @@ describe("consecutive work days", () => {
     expect(repeated.longest).toEqual({ shifts: 5, count: 2 });
   });
 
+  it("excludes administrative handovers from the current 12-hour rotation's streaks", () => {
+    const from = "2026-11-02";
+    const to = "2027-10-31";
+    const schedule = generateSchedule(seedById("actual-12h")!, to);
+    const metrics = computeMetrics(schedule, { from, to });
+    for (const group of metrics.groups) {
+      expect(group.twelveHourRest).toEqual({
+        pairs: group.D + group.N - 1,
+        count: 0,
+        clusters: 0,
+        clustered: 0,
+        longest: { shifts: 0, count: 0 },
+      });
+    }
+  });
+
   it("reports the longest run and enforces the limit only when one is set", () => {
     const free = runChecks(s, "2027-01-04", "2027-02-14", DEFAULT_RULES);
     expect(free.longestWorkRun).toMatchObject({ days: 5, group: "A", from: "2027-01-04", to: "2027-01-08" });

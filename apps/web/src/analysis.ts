@@ -3,6 +3,7 @@ import {
   generateSchedule,
   runChecks,
   validateProposal,
+  withoutAdministrativeWork,
   type CheckResult,
   type Metrics,
   type Proposal,
@@ -22,6 +23,14 @@ export interface Analysis {
 }
 
 export type AnalysisResult = ({ ok: true } & Analysis) | { ok: false; error: string; validation: Validation };
+
+/** Compare rotation duty while keeping rule results from the original schedule. */
+export function rotationComparison(a: Analysis, sanSalvador: boolean): Analysis {
+  const schedule = withoutAdministrativeWork(a.schedule);
+  if (schedule === a.schedule) return a;
+  const metrics = computeMetrics(schedule, { from: a.from, to: a.to, holidays: { sanSalvador } });
+  return { ...a, schedule, metrics };
+}
 
 export function analyse(p: Proposal, from: string, to: string, rules: RulesConfig, sanSalvador: boolean): AnalysisResult {
   const validation = validateProposal(p);

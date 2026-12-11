@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
-import { weekendFreeWeeks, type Proposal, type RulesConfig } from "@rotation/engine";
-import type { Analysis } from "../analysis";
+import { weekendFreeWeeks, type Proposal } from "@rotation/engine";
+import { rotationComparison, type Analysis } from "../analysis";
 import { download } from "../download";
 import { avgOf, maxOf, minOf, outOfWeeksEs, pct, plural, rg, spanOf } from "../format";
 import { rank } from "../verdict";
-import { GroupTable, StintsTable, WeekendTime, weekendSummary } from "./MetricsPanel";
+import { GroupTable, WeekendTime, weekendSummary } from "./MetricsPanel";
 import { annualGap, cycleQuality, GRADE_ES, GRADE_LIMITS, hoursEs, type CycleQuality } from "../cycles";
 import { CycleSection } from "./CycleSection";
 
@@ -17,7 +17,7 @@ export interface ComparePageProps {
   current: Analysis | null;
   all: Proposal[];
   compare: string[];
-  rules: RulesConfig;
+  sanSalvador: boolean;
   onSetCompare: (ids: string[]) => void;
   onSelect: (id: string) => void;
 }
@@ -32,8 +32,6 @@ interface Cell {
   text: string;
   sub?: string;
   title?: string;
-  /** Breaks a configured rule. */
-  bad?: boolean;
 }
 interface HeroMetric {
   key: string;
@@ -41,14 +39,17 @@ interface HeroMetric {
   hint: string;
   /** Which direction is better; null = neither (shown, never starred). */
   better: "low" | "high" | null;
-  cell: (a: Analysis, rules: RulesConfig) => Cell;
+  cell: (a: Analysis) => Cell;
 }
 
 const NA: Cell = { score: null, text: "n/d", sub: "sin semanas completas" };
 const pctFine = (x: number) => `${Number((x * 100).toFixed(1))}%`;
+const maxWeekHours = (a: Analysis) => a.metrics.completeWeeks ? maxOf(a.metrics.groups.map((g) => g.weeklyHours.max)) : null;
+const maxRollingHours = (a: Analysis) => maxOf(a.metrics.groups.map((g) => g.rolling7Max)) ?? 0;
+const hoursOrNA = (value: number | null) => value === null ? "n/d" : `${value} h`;
 
 const REST_12H_LABEL = "Racha más larga de turnos separados por 12 h";
-const REST_12H_HINT = "Turnos consecutivos del mismo grupo con exactamente 12 h desde el fin de un turno hasta el inicio del siguiente. Tres turnos con dos descansos de 12 h cuentan como una racha de tres turnos. Solo se incluyen los turnos que empiezan en el período.";
+const REST_12H_HINT = "Solo turnos de día y de noche del mismo grupo que empiezan en el período. Se cuentan exactamente 12 h desde el fin de un turno hasta el inicio del siguiente. Dos separaciones de 12 h seguidas forman una racha de tres turnos.";
 
 function twelveHourRestTotals(a: Analysis) {
   const totals = { pairs: 0, count: 0, clusters: 0, clustered: 0, longest: { shifts: 0, count: 0 } };
@@ -68,7 +69,7 @@ function twelveHourRestTotals(a: Analysis) {
 
 function twelveHourRestCell(a: Analysis): Cell {
   const rest = twelveHourRestTotals(a);
-  if (!rest.pairs) return { score: null, text: "n/d", sub: "sin pares de turnos en el período" };
+  if (!rest.pairs) return { score: null, text: "n/d", sub: "sin pares de turnos de día o noche" };
   const title = a.metrics.groups.map(({ group, twelveHourRest: g }) => {
     if (!g.pairs) return `${group}: sin pares de turnos`;
     if (!g.count) return `${group}: sin descansos de 12 h`;
@@ -103,7 +104,7 @@ function shareCell(a: Analysis, key: "consecutivePairShare" | "weekendOffShare")
 }
 
 type RunKey = "longestWork" | "longestNoWeekendFree" | "longestL";
-function runCell(a: Analysis, key: RunKey, better: "low" | "high", one: string, many: string, limit?: number | null): Cell {
+function runCell(a: Analysis, key: RunKey, better: "low" | "high", one: string, many: string): Cell {
   const g = a.metrics.groups;
   const vals = g.map((x) => (key === "longestWork" ? x.longestWork.days : key === "longestNoWeekendFree" ? x.longestNoWeekendFree.weeks : x.longestL));
   const sp = spanOf(vals);
@@ -121,7 +122,6 @@ function runCell(a: Analysis, key: RunKey, better: "low" | "high", one: string, 
     text: sp[0] === sp[1] ? plural(sp[0], one, many) : `${sp[0]}–${sp[1]} ${many}`,
     sub: key === "longestWork" ? `por grupo: ${rg(spanOf(g.map((x) => x.longestWork.count)))} veces en el período` : sp[0] === sp[1] ? "todos los grupos" : "según el grupo",
     title: `Por grupo:\n${per}`,
-    bad: limit != null && sp[1] > limit,
   };
 }
 
@@ -131,7 +131,10 @@ const HERO: HeroMetric[] = [
     label: "Horas máximas por semana (lun–dom)",
     hint: "La semana más cargada de cualquier grupo, en horas de reloj dentro de la semana.",
     better: "low",
-    cell: (a, r) => ({ score: a.check.maxWeekHours, text: `${a.check.maxWeekHours} h`, sub: `límite ${r.weeklyCap} h`, bad: a.check.maxWeekHours > r.weeklyCap }),
+    cell: (a) => {
+      const v = maxWeekHours(a);
+      return v === null ? NA : { score: v, text: hoursOrNA(v) };
+    },
   },
   {
     key: "minWeek",
@@ -148,16 +151,19 @@ const HERO: HeroMetric[] = [
     label: "Horas máximas en 7 días seguidos",
     hint: "El peor tramo de 7 días consecutivos, empiece el día que empiece (no solo de lunes a domingo).",
     better: "low",
-    cell: (a) => ({ score: a.check.maxRolling7Hours, text: `${a.check.maxRolling7Hours} h` }),
+    cell: (a) => {
+      const v = maxRollingHours(a);
+      return { score: v, text: hoursOrNA(v) };
+    },
   },
   {
     key: "minFree",
     label: "Días libres mínimos por semana",
-    hint: "La semana con menos días totalmente libres (L), en cualquier grupo.",
+    hint: "La semana con menos días libres de rotación, en cualquier grupo.",
     better: "high",
-    cell: (a, r) => {
+    cell: (a) => {
       const v = a.metrics.completeWeeks ? minOf(a.metrics.groups.map((x) => x.freePerWeek.min)) : null;
-      return v === null ? NA : { score: v, text: plural(v, "día", "días"), sub: `mínimo exigido ${r.minFreeDays}`, bad: v < r.minFreeDays };
+      return v === null ? NA : { score: v, text: plural(v, "día", "días") };
     },
   },
   {
@@ -186,19 +192,19 @@ const HERO: HeroMetric[] = [
     label: "Racha más larga de días de trabajo",
     hint: "Días seguidos sin un día libre (la mañana de salida de una noche cuenta como trabajo). Se compara el peor grupo. Las veces indican cuántas rachas separadas alcanzan el máximo de cada grupo en el período; las rachas en los bordes se cuentan dentro del período.",
     better: "low",
-    cell: (a, r) => runCell(a, "longestWork", "low", "día", "días", r.maxConsecutiveWorkDays),
+    cell: (a) => runCell(a, "longestWork", "low", "día", "días"),
   },
   {
     key: "weekendRun",
     label: "Racha más larga de semanas sin día libre en fin de semana",
     hint: "Semanas completas seguidas en las que ni el sábado ni el domingo es libre. Se compara el peor grupo.",
     better: "low",
-    cell: (a, r) => runCell(a, "longestNoWeekendFree", "low", "semana", "semanas", r.maxWeeksWithoutFreeWeekendDay),
+    cell: (a) => runCell(a, "longestNoWeekendFree", "low", "semana", "semanas"),
   },
   {
     key: "freeRun",
     label: "Racha libre más larga",
-    hint: "Días libres seguidos (vacaciones naturales de la rotación). Se compara el grupo con la racha más corta.",
+    hint: "Días seguidos libres de rotación. Se compara el grupo con la racha más corta.",
     better: "high",
     cell: (a) => runCell(a, "longestL", "high", "día", "días"),
   },
@@ -227,7 +233,7 @@ interface FullRow {
   label: string;
   hint: string;
   value: (a: Analysis, ctx: Ctx) => string;
-  bad?: (a: Analysis, rules: RulesConfig) => boolean;
+  bad?: (a: Analysis) => boolean;
 }
 type Ctx = ReturnType<typeof weekendSummary> & { cq: CycleQuality | null; ag: ReturnType<typeof annualGap> };
 
@@ -239,15 +245,15 @@ const share = (a: Analysis, key: "consecutivePairShare" | "weekendOffShare") => 
 
 const FULL: FullRow[] = [
   {
-    section: "Reglas",
+    section: "Reglas del horario completo",
     label: "Incumplimientos de reglas",
-    hint: "Errores encontrados por tipo de regla en la ventana analizada.",
+    hint: "Errores encontrados en el horario completo, incluidos los turnos administrativos.",
     value: (a) => Object.entries(a.check.errorCounts).map(([k, v]) => `${RULE_ES[k] ?? k}: ${v}`).join(", ") || "ninguno",
     bad: (a) => a.check.errors > 0,
   },
-  { section: "Horas", label: "Horas máximas lun–dom", hint: "La semana más cargada de cualquier grupo.", value: (a) => `${a.check.maxWeekHours} h`, bad: (a, r) => a.check.maxWeekHours > r.weeklyCap },
+  { section: "Horas", label: "Horas máximas lun–dom", hint: "La semana completa más cargada de cualquier grupo.", value: (a) => hoursOrNA(maxWeekHours(a)) },
   { section: "Horas", label: "Horas mínimas lun–dom", hint: "La semana más ligera de cualquier grupo.", value: (a) => (a.metrics.completeWeeks ? `${minOf(gv(a, (g) => g.weeklyHours.min)) ?? "n/d"} h` : "n/d") },
-  { section: "Horas", label: "Horas máximas en 7 días seguidos", hint: "El peor tramo de 7 días consecutivos, empiece el día que empiece.", value: (a) => `${a.check.maxRolling7Hours} h` },
+  { section: "Horas", label: "Horas máximas en 7 días seguidos", hint: "El peor tramo de 7 días consecutivos, empiece el día que empiece.", value: (a) => hoursOrNA(maxRollingHours(a)) },
   { section: "Horas", label: "Racha densa más larga (semanas de 36 h o más)", hint: "Semanas completas seguidas con 36 horas o más, por grupo (mín.–máx.).", value: (a) => rangeOf(a, (g) => g.longestDense.weeks) },
   {
     section: "Horas",
@@ -261,9 +267,8 @@ const FULL: FullRow[] = [
   {
     section: "Días libres",
     label: "Días libres mínimos por semana",
-    hint: "La semana con menos días totalmente libres, en cualquier grupo.",
+    hint: "La semana con menos días libres de rotación, en cualquier grupo.",
     value: (a) => (a.metrics.completeWeeks ? String(minOf(gv(a, (g) => g.freePerWeek.min)) ?? "n/d") : "n/d"),
-    bad: (a, r) => !!a.metrics.completeWeeks && (minOf(gv(a, (g) => g.freePerWeek.min)) ?? r.minFreeDays) < r.minFreeDays,
   },
   { section: "Días libres", label: "Semanas con dos días libres seguidos", hint: "Promedio de los grupos.", value: (a) => share(a, "consecutivePairShare") },
   { section: "Días libres", label: "Racha libre más larga (días)", hint: "Días libres seguidos, por grupo (mín.–máx.).", value: (a) => rangeOf(a, (g) => g.longestL) },
@@ -281,7 +286,6 @@ const FULL: FullRow[] = [
     label: "Racha más larga de días de trabajo",
     hint: "Días seguidos sin día libre, por grupo (mín.–máx.).",
     value: (a) => rangeOf(a, (g) => g.longestWork.days),
-    bad: (a, r) => r.maxConsecutiveWorkDays != null && (maxOf(gv(a, (g) => g.longestWork.days)) ?? 0) > r.maxConsecutiveWorkDays,
   },
   {
     section: "Rachas",
@@ -294,7 +298,6 @@ const FULL: FullRow[] = [
     label: "Racha más larga de semanas sin día libre en fin de semana",
     hint: "Semanas seguidas sin sábado ni domingo libre, por grupo (mín.–máx.).",
     value: (a) => rangeOf(a, (g) => g.longestNoWeekendFree.weeks),
-    bad: (a, r) => r.maxWeeksWithoutFreeWeekendDay != null && (maxOf(gv(a, (g) => g.longestNoWeekendFree.weeks)) ?? 0) > r.maxWeeksWithoutFreeWeekendDay,
   },
   {
     section: "Reparto entre grupos",
@@ -306,7 +309,7 @@ const FULL: FullRow[] = [
   {
     section: "Reparto entre grupos",
     label: "Ciclos con reparto idéntico",
-    hint: "La ventana se divide en ciclos completos de la rotación. En cada ciclo se cuentan los turnos D, N y A y las horas de cada grupo; el ciclo es idéntico si todos los grupos reciben exactamente lo mismo.",
+    hint: "La ventana se divide en ciclos completos. Se comparan los turnos de día y de noche y las horas de rotación de cada grupo.",
     value: (_a, c) => (c.cq ? `${c.cq.equal === c.cq.count ? "todos" : `${c.cq.equal} de ${c.cq.count}`} (ciclo de ${c.cq.weeks} semanas)` : "n/d"),
   },
   {
@@ -325,7 +328,7 @@ const FULL: FullRow[] = [
     section: "Reparto entre grupos",
     label: "Mayor diferencia de turnos en un ciclo",
     hint: "La mayor diferencia, en número de turnos, entre dos grupos dentro de un mismo ciclo.",
-    value: (_a, c) => (c.cq ? `D ${c.cq.shiftGap.D} · N ${c.cq.shiftGap.N} · A ${c.cq.shiftGap.A}` : "n/d"),
+    value: (_a, c) => (c.cq ? `D ${c.cq.shiftGap.D} · N ${c.cq.shiftGap.N}` : "n/d"),
   },
   {
     section: "Reparto entre grupos",
@@ -340,10 +343,8 @@ const FULL: FullRow[] = [
     hint: "Entre el grupo que más y el que menos horas trabaja en un mismo año calendario completo (enero a diciembre dentro de la ventana). No depende del ciclo, así que también sirve para rotaciones con ciclos muy largos.",
     value: (_a, c) => (c.ag ? `${hoursEs(c.ag.gap)} (${c.ag.year}: ${c.ag.most} más que ${c.ag.least})` : "n/d"),
   },
-  { section: "Administración y turnos", label: "Relevos / primer día admin omitido", hint: "Cambios de grupo administrativo, y cuántos empiezan un día más tarde porque el grupo entrante sale de una noche.", value: (a) => `${a.metrics.handovers.total} / ${a.metrics.handovers.mondaySkipped}` },
-  { section: "Administración y turnos", label: "Semanas admin por grupo", hint: "Mín.–máx. entre grupos.", value: (a) => rg(spanOf(gv(a, (g) => Number(g.adminWeeks.toFixed(1))))) },
-  { section: "Administración y turnos", label: "Turnos D por grupo", hint: "Turnos de día, mín.–máx. entre grupos.", value: (a) => rg(a.metrics.fairness.spreads.D) },
-  { section: "Administración y turnos", label: "Turnos N por grupo", hint: "Turnos de noche, mín.–máx. entre grupos.", value: (a) => rg(a.metrics.fairness.spreads.N) },
+  { section: "Turnos", label: "Turnos D por grupo", hint: "Turnos de día, mín.–máx. entre grupos.", value: (a) => rg(a.metrics.fairness.spreads.D) },
+  { section: "Turnos", label: "Turnos N por grupo", hint: "Turnos de noche, mín.–máx. entre grupos.", value: (a) => rg(a.metrics.fairness.spreads.N) },
   { section: "Feriados y equidad", label: "Turnos en feriados por grupo", hint: "Turnos D o N que empiezan en un feriado legal, mín.–máx. entre grupos.", value: (a) => rg(a.metrics.fairness.spreads.holidayShifts) },
   { section: "Feriados y equidad", label: "Noches del 24 y 31 de dic. por grupo", hint: "Mín.–máx. entre grupos.", value: (a) => rg(a.metrics.fairness.spreads.eveNights) },
   { section: "Feriados y equidad", label: "Repeticiones de feriado", hint: "Veces que un grupo trabaja el mismo feriado, en el mismo turno, en años consecutivos.", value: (a) => String(a.metrics.fairness.repeats) },
@@ -358,13 +359,16 @@ function errorsChip(a: Analysis) {
   return a.check.errors ? <span className="chip fail">✕ {plural(a.check.errors, "incumplimiento", "incumplimientos")}</span> : <span className="chip pass">✓ cumple las reglas</span>;
 }
 
-export function ComparePage({ items, current, all, compare, rules, onSetCompare, onSelect }: ComparePageProps) {
+export function ComparePage({ items, current, all, compare, sanSalvador, onSetCompare, onSelect }: ComparePageProps) {
   const [order, setOrder] = useState<"added" | "rank">("added");
   const [onlyDiff, setOnlyDiff] = useState(false);
   const [showHints, setShowHints] = useState(false);
   const [detailId, setDetailId] = useState<string | null>(null);
 
-  const okItems = items.filter((x): x is Extract<CompareItem, { ok: true }> => x.ok).map((x) => x.a);
+  const okItems = useMemo(() => items.flatMap((item) => item.ok ? [rotationComparison(item.a, sanSalvador)] : []), [items, sanSalvador]);
+  const currentRotation = useMemo(() => current && (
+    okItems.find((a) => a.proposal.id === current.proposal.id) ?? rotationComparison(current, sanSalvador)
+  ), [current, okItems, sanSalvador]);
   const failed = items.filter((x): x is Extract<CompareItem, { ok: false }> => !x.ok);
   const cols = order === "rank" ? rank(okItems).map((r) => r.a) : okItems;
   const notCompared = all.filter((p) => !compare.includes(p.id));
@@ -386,12 +390,12 @@ export function ComparePage({ items, current, all, compare, rules, onSetCompare,
       });
     }
     return m;
-  }, [items]);
+  }, [okItems]);
 
   const hero = HERO.map((m) => {
     const cells = cols.map((a) => {
       try {
-        return m.cell(a, rules);
+        return m.cell(a);
       } catch {
         return NA;
       }
@@ -413,7 +417,7 @@ export function ComparePage({ items, current, all, compare, rules, onSetCompare,
     }),
     bad: cols.map((a) => {
       try {
-        return row.bad?.(a, rules) ?? false;
+        return row.bad?.(a) ?? false;
       } catch {
         return false;
       }
@@ -430,8 +434,8 @@ export function ComparePage({ items, current, all, compare, rules, onSetCompare,
     download("comparacion.csv", "﻿" + lines.join("\n"), "text/csv");
   };
 
-  const detailOptions = [...cols, ...(current && !cols.some((a) => a.proposal.id === current.proposal.id) ? [current] : [])];
-  const detail = detailOptions.find((a) => a.proposal.id === detailId) ?? (current && detailOptions.find((a) => a.proposal.id === current.proposal.id)) ?? detailOptions[0] ?? null;
+  const detailOptions = currentRotation && !cols.includes(currentRotation) ? [...cols, currentRotation] : cols;
+  const detail = detailOptions.find((a) => a.proposal.id === detailId) ?? currentRotation ?? detailOptions[0] ?? null;
 
   const move = (id: string, dir: -1 | 1) => {
     const i = compare.indexOf(id);
@@ -512,7 +516,7 @@ export function ComparePage({ items, current, all, compare, rules, onSetCompare,
           <section className="card cmp-hero" aria-label="Resumen comparativo">
             <h2>Lo esencial</h2>
             <p className="muted small">
-              ★ = mejor valor de la fila. En rojo, lo que incumple una regla configurada. Pasa el cursor sobre una cifra para ver el detalle por grupo.
+              Horas, descansos y rachas se calculan con turnos de día y de noche. Los días solo administrativos cuentan como libres de rotación. Los incumplimientos corresponden al horario completo. ★ indica el mejor valor de la fila.
               {cols.length > 1 && new Set(cols.map((a) => `${a.from}|${a.to}`)).size > 1 && " Cada propuesta se analiza desde su propia fecha de inicio, así que las ventanas pueden diferir."}
             </p>
             <div className="scroll-x">
@@ -528,7 +532,7 @@ export function ComparePage({ items, current, all, compare, rules, onSetCompare,
                       {cells.map((c, j) => {
                         const isBest = best !== null && c.score !== null && Math.abs(c.score - best) < 1e-9;
                         return (
-                          <td key={cols[j].proposal.id} className={`cmp-cell ${isBest ? "best" : ""} ${c.bad ? "bad" : ""}`} title={c.title}>
+                          <td key={cols[j].proposal.id} className={`cmp-cell ${isBest ? "best" : ""}`} title={c.title}>
                             <div className="cmp-big">{c.text}{isBest && <span className="star" aria-label="mejor"> ★</span>}</div>
                             {c.sub && <div className="cmp-sub">{c.sub}</div>}
                           </td>
@@ -589,7 +593,6 @@ export function ComparePage({ items, current, all, compare, rules, onSetCompare,
           </div>
           <GroupTable a={detail} />
           <WeekendTime key={detail.proposal.id} a={detail} />
-          <StintsTable a={detail} />
         </section>
       )}
     </div>

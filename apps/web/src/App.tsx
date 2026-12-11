@@ -410,7 +410,7 @@ function SharedApp({ onLogout }: { onLogout: () => void }) {
             current={result.ok ? result : null}
             all={all}
             compare={compareIds}
-            rules={rules}
+            sanSalvador={sanSalvador}
             onSetCompare={(ids) => setCompare([...new Set(ids)])}
             onSelect={(id) => { setSelected(id); setFromOv(null); }}
           />
