@@ -13,6 +13,7 @@ import { PatternSummary } from "./components/PatternSummary";
 import { CalendarView } from "./components/CalendarView";
 import { ChecksPanel } from "./components/ChecksPanel";
 import { ComparePage, type CompareItem } from "./components/ComparePage";
+import { RollingPage } from "./components/RollingPage";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { HolidaysPanel } from "./components/HolidaysPanel";
 import { PayPanel } from "./components/PayPanel";
@@ -36,7 +37,7 @@ const BLANK: Proposal = {
 };
 
 const startOf = (p: Proposal) => p.analysisFrom ?? p.startDate ?? "2027-01-04";
-const TABS: TabId[] = ["overview", "calendar", "pattern", "checks", "compare", "holidays", "pay", "trades", "optimise", "editor", "why"];
+const TABS: TabId[] = ["overview", "calendar", "pattern", "checks", "compare", "rolling", "holidays", "pay", "trades", "optimise", "editor", "why"];
 const tabFromHash = (): Tab | null => {
   const h = location.hash.slice(1) as Tab;
   return TABS.includes(h) ? h : null;
@@ -214,6 +215,7 @@ function SharedApp({ onLogout }: { onLogout: () => void }) {
     ["pattern", "Patrón"],
     ["checks", "Reglas"],
     ["compare", "Comparar"],
+    ["rolling", "Distribuciones móviles"],
     ["holidays", "Feriados"],
     ["pay", "Remuneración"],
     ["trades", "Intercambios"],
@@ -223,7 +225,7 @@ function SharedApp({ onLogout }: { onLogout: () => void }) {
   ];
   const tabGroups: { label: string; ids: Tab[] }[] = [
     { label: "Consultar", ids: ["overview", "calendar", "pattern", "checks"] },
-    { label: "Analizar", ids: ["compare", "holidays", "pay"] },
+    { label: "Analizar", ids: ["compare", "rolling", "holidays", "pay"] },
     { label: "Herramientas", ids: ["trades", "optimise", "editor", "why"] },
   ];
   const verdict = result.ok ? buildVerdict(result, rules) : null;
@@ -414,6 +416,7 @@ function SharedApp({ onLogout }: { onLogout: () => void }) {
           />
         )}
         {result.ok && tab === "holidays" && <HolidaysPanel a={result} />}
+        {result.ok && tab === "rolling" && <RollingPage a={result} />}
         {result.ok && tab === "pay" && <PayPanel a={result} />}
         {result.ok && tab === "trades" && <TradesPanel s={result.schedule} from={from} to={to} rules={rules} proposal={current} onCreate={(p) => { addUser(p); setTab("overview"); }} />}
         {tab === "optimise" && <OptimisePanel proposal={current} from={from} to={to} rules={rules} onCreate={(p) => { addUser(p); setTab("overview"); }} />}

@@ -53,6 +53,28 @@ details { margin-bottom: 6px; } summary { cursor: pointer; padding: 4px 0; font-
 ul.why li { margin-bottom: 6px; }
 .scroll-x { overflow-x: auto; }
 
+.rolling-head, .rolling-window { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; }
+.rolling-head { justify-content: space-between; }
+.rolling-head h2, .rolling-kpis { margin-bottom: 0; }
+.rolling-charts { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 12px; align-items: start; }
+.rolling-charts h3 { margin: 0 0 8px; }
+.rolling-plot svg { display: block; width: 100%; }
+.rolling-plot svg text { fill: var(--muted); font-size: 14px; }
+.rolling-gridline { stroke: var(--line); }
+.rolling-marker { stroke: var(--accent); stroke-dasharray: 4 4; }
+.rolling-series { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.rolling-point { fill: var(--accent); stroke: var(--panel); stroke-width: 1.5; }
+.rolling-window { padding-top: 8px; }
+.rolling-window input { margin-left: 4px; }
+.rolling-frequencies { width: 100%; font-variant-numeric: tabular-nums; }
+.rolling-frequencies th, .rolling-frequencies td { text-align: left; padding: 6px; border-bottom: 1px solid var(--line); }
+.rolling-frequencies thead { color: var(--muted); font-size: 12px; }
+.rolling-frequency { display: grid; grid-template-columns: minmax(20px, 1fr) 3.5em; gap: 6px; align-items: center; text-align: right; }
+.rolling-track { height: 8px; background: var(--bg); border-radius: 4px; }
+.rolling-track span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+@media (max-width: 1050px) { .rolling-charts { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) { .rolling-plot svg text { font-size: 22px; } }
+
 /* ---- hero conclusions ---- */
 .hero { display: flex; gap: 16px; align-items: center; border-radius: 14px; padding: 20px 24px; margin-bottom: 14px; border: 1px solid var(--line); background: var(--panel); }
 .hero.small { padding: 12px 16px; border-radius: 10px; margin-bottom: 0; }

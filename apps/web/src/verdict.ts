@@ -2,7 +2,7 @@ import { DEFAULT_PAY, payApproaches, payMonthly, dayNum, type RulesConfig } from
 import type { Analysis } from "./analysis";
 
 export type Status = "pass" | "warn" | "fail" | "info";
-export type TabId = "overview" | "calendar" | "pattern" | "checks" | "compare" | "holidays" | "pay" | "trades" | "optimise" | "editor" | "why";
+export type TabId = "overview" | "calendar" | "pattern" | "checks" | "compare" | "rolling" | "holidays" | "pay" | "trades" | "optimise" | "editor" | "why";
 
 export interface Tile {
   id: string;
