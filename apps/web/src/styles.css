@@ -129,7 +129,7 @@ ul.plain { list-style: none; padding: 0; margin: 0; } ul.plain li { display: fle
 .hgrid { border-collapse: separate; border-spacing: 3px; font-size: 12px; } .hgrid th { font-weight: 600; text-align: left; padding: 0 6px 0 0; white-space: nowrap; }
 .hgrid thead th { text-align: center; color: var(--muted); } .hgrid td { text-align: center; vertical-align: middle; padding: 2px 3px; background: #f8f9fb; border-radius: 6px; }
 .hgrid td .gchip + .gchip { margin-left: 3px; }
-.hbars .row { display: grid; grid-template-columns: 70px 1fr 300px; gap: 10px; align-items: center; margin: 6px 0; }
+.hbars .row { display: grid; grid-template-columns: 70px minmax(0, 1fr) minmax(140px, 42%); gap: 10px; align-items: center; margin: 6px 0; }
 .hatch { background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.75) 0 2px, transparent 2px 5px); }
 .mchart text { font-size: 10px; fill: #666; } .mchart .hoverbar:hover { opacity: .75; }
 .readout { min-height: 22px; font-size: 13px; color: #344054; margin: 4px 0; }

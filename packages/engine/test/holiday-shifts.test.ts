@@ -1,5 +1,5 @@
 ﻿import { describe, expect, it } from "vitest";
-import { clampWindow, computeMetrics, dayNum, generateSchedule, makeFairnessEvaluator, payMonthly, planHolidaySwaps, type Proposal } from "../src";
+import { clampWindow, computeMetrics, dayNum, generateSchedule, makeFairnessEvaluator, payMonthly, planHolidaySwaps, priorityHolidayShifts, type Proposal } from "../src";
 
 const proposal: Proposal = {
   id: "holiday-shifts", name: "Holiday shifts", groups: "A", rows: [], admin: { enabled: false },
@@ -18,6 +18,32 @@ const to = "2031-05-01";
 const years = [2027, 2028, 2029, 2030, 2031];
 
 describe("holiday repeats by shift", () => {
+  it("counts only priority holiday shifts, including January 1 in a partial year", () => {
+    const schedule = generateSchedule({
+      id: "priority-holidays", name: "Priority holidays", groups: "ABC", rows: [], admin: { enabled: false },
+      startDate: "2027-12-20",
+      explicit: [
+        { date: "2027-12-24", group: "A", code: "D" },
+        { date: "2027-12-24", group: "B", code: "N" },
+        { date: "2027-12-25", group: "A", code: "D" },
+        { date: "2027-12-31", group: "A", code: "N" },
+        { date: "2027-12-31", group: "B", code: "D" },
+        { date: "2028-01-01", group: "A", code: "D" },
+        { date: "2028-01-01", group: "B", code: "N" },
+        { date: "2028-01-01", group: "C", code: "A" },
+      ],
+    }, "2028-01-02");
+    expect(priorityHolidayShifts(schedule, { from: dayNum("2027-12-25"), to: dayNum("2028-01-01") })).toEqual([
+      { group: "A", day: 1, night: 1, eveNights: 1 },
+      { group: "B", day: 0, night: 1, eveNights: 0 },
+      { group: "C", day: 0, night: 0, eveNights: 0 },
+    ]);
+    expect(priorityHolidayShifts(schedule, { from: dayNum("2027-12-24"), to: dayNum("2027-12-24") })).toEqual([
+      { group: "A", day: 0, night: 0, eveNights: 0 },
+      { group: "B", day: 0, night: 1, eveNights: 1 },
+      { group: "C", day: 0, night: 0, eveNights: 0 },
+    ]);
+  });
   it("excludes administrative days from holiday work, repeats, swaps and holiday pay", () => {
     const admin = generateSchedule({
       id: "admin-holidays", name: "Admin holidays", groups: "AB", rows: [], admin: { enabled: false },

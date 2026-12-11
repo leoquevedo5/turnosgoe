@@ -1,4 +1,6 @@
-import { dayNum, isoOf } from "./dates";
+import { dayNum, isoOf, yearOf } from "./dates";
+import { clampWindow } from "./schedule";
+import type { Schedule, Window } from "./types";
 
 /** Easter Sunday, anonymous Gregorian algorithm. Returns [month1, day]. */
 export function easter(year: number): [number, number] {
@@ -99,6 +101,33 @@ export function eveHolidays(year: number): HolidayDef[] {
 /** Legal holidays + 24/31 Dec for a set of years. */
 export function trackedHolidays(years: number[], opts: HolidayOptions = {}): HolidayDef[] {
   return years.flatMap((y) => [...legalHolidays(y, opts), ...eveHolidays(y)]).sort((a, b) => a.day - b.day);
+}
+
+export function priorityHoliday(key: string): boolean {
+  return key === "nochebuena" || key === "nochevieja" || key === "ano-nuevo";
+}
+
+/** Shift starts within the selected dates, including priority holidays in partial calendar years. */
+export function priorityHolidayShifts(s: Schedule, range: Window) {
+  const { from, to } = clampWindow(s, range.from, range.to);
+  const years: number[] = [];
+  for (let year = yearOf(from); year <= yearOf(to); year++) years.push(year);
+  const holidays = trackedHolidays(years).filter((h) => priorityHoliday(h.key) && h.day >= from && h.day <= to);
+  return s.groups.map((group) => {
+    let day = 0;
+    let night = 0;
+    let eveNights = 0;
+    for (const holiday of holidays) {
+      const shift = s.raw[group][holiday.day - s.startDay];
+      if (!countsAsWorking(holiday.legal, shift)) continue;
+      if (shift === "D") day++;
+      if (shift === "N") {
+        night++;
+        if (!holiday.legal) eveNights++;
+      }
+    }
+    return { group, day, night, eveNights };
+  });
 }
 
 /** Keys of the tracked dates in display order (11 legal + 2 eves = 13). */

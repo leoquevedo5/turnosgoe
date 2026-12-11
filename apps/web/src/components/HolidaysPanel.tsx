@@ -1,10 +1,43 @@
 import { useState } from "react";
+import { priorityHoliday, priorityHolidayShifts } from "@rotation/engine";
 import type { Analysis } from "../analysis";
 import { GroupChip, groupColor } from "./GroupChip";
 
 const plural = (n: number, w: string) => `${n} ${n === 1 ? w : ({ "año": "años", "vez": "veces", "grupo-año": "grupos-año" } as Record<string, string>)[w] ?? `${w}s`}`;
 const rg = (r: [number, number]) => (r[0] === r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`);
-const priorityHoliday = (key: string) => ["nochebuena", "nochevieja", "ano-nuevo"].includes(key);
+
+type HolidayShiftRow = ReturnType<typeof priorityHolidayShifts>[number];
+
+function HolidayShiftChart({ title, description, rows }: { title: string; description?: string; rows: HolidayShiftRow[] }) {
+  const groups = rows.map((row) => row.group);
+  const max = Math.max(1, ...rows.map(({ day, night }) => day + night));
+
+  return (
+    <section className="card hbars" aria-label={title}>
+      <h2>{title}</h2>
+      {description && <p className="muted">{description}</p>}
+      <div className="legend">
+        <span><span className="sw" style={{ backgroundColor: "#666" }} />sólido = turno diurno</span>
+        <span><span className="sw hatch" style={{ backgroundColor: "#666" }} />rayado = turno nocturno</span>
+      </div>
+      {rows.map(({ group, day, night, eveNights }) => {
+        const color = groupColor(groups, group);
+        return (
+          <div className="row" key={group}>
+            <GroupChip groups={groups} g={group} />
+            <div className="stack" title={`Grupo ${group} · ${day} turnos diurnos y ${night} nocturnos`}>
+              {day > 0 && <div style={{ width: `${day / max * 100}%`, backgroundColor: color }} />}
+              {night > 0 && <div className="hatch" style={{ width: `${night / max * 100}%`, backgroundColor: color }} />}
+            </div>
+            <span className="muted">
+              <b style={{ color: "var(--text)" }}>{day + night}</b> {day + night === 1 ? "turno" : "turnos"} ({day} ☀ + {night} ☾) · {eveNights} el 24/31 dic.
+            </span>
+          </div>
+        );
+      })}
+    </section>
+  );
+}
 
 type Level = "pass" | "warn" | "fail" | "info";
 
@@ -44,7 +77,13 @@ export function HolidaysPanel({ a }: { a: Analysis }) {
   const eveYears = [...new Set(eve.map((x) => x.year))];
 
   const mine = sel ? a.metrics.groups.find((g) => g.group === sel) : null;
-  const maxShifts = Math.max(1, ...a.metrics.groups.map((g) => g.holidayShifts));
+  const allHolidayShifts = a.metrics.groups.map((g) => ({
+    group: g.group,
+    day: g.holidayShifts - g.holidayNights,
+    night: g.holidayNights,
+    eveNights: g.eveNights,
+  }));
+  const priorityShifts = priorityHolidayShifts(a.schedule, a.metrics.window);
 
   return (
     <div>
@@ -162,26 +201,13 @@ export function HolidaysPanel({ a }: { a: Analysis }) {
       </div>
 
       <div className="two">
-        <div className="card hbars">
-          <h2>Turnos en festivos por grupo</h2>
-          <div className="legend">
-            <span><span className="sw" style={{ background: "#666" }} />sólido = turno diurno</span>
-            <span><span className="sw hatch" style={{ background: "#666" }} />rayado = turno nocturno</span>
-          </div>
-          {a.metrics.groups.map((g) => {
-            const day = g.holidayShifts - g.holidayNights;
-            const c = groupColor(groups, g.group);
-            return (
-              <div className="row" key={g.group}>
-                <GroupChip groups={groups} g={g.group} />
-                <div className="stack" title={`Grupo ${g.group}: ${day} turnos diurnos + ${g.holidayNights} nocturnos en festivos`}>
-                  <div style={{ width: `${(day / maxShifts) * 100}%`, background: c }} />
-                  <div className="hatch" style={{ width: `${(g.holidayNights / maxShifts) * 100}%`, background: c }} />
-                </div>
-                <span className="muted"><b style={{ color: "var(--text)" }}>{g.holidayShifts}</b> turnos ({day} ☀ + {g.holidayNights} ☾) · {g.eveNights} el 24/31 dic.</span>
-              </div>
-            );
-          })}
+        <div>
+          <HolidayShiftChart title="Turnos en festivos por grupo" rows={allHolidayShifts} />
+          <HolidayShiftChart
+            title="Turnos en festivos prioritarios por grupo"
+            description="El total incluye las noches del 24 y 31 de diciembre y los turnos de día y de noche del 1 de enero."
+            rows={priorityShifts}
+          />
         </div>
 
         <div className="card">
